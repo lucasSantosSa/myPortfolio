@@ -6,7 +6,7 @@
   "contract": true,
   "start": "2024-05",
   "end": "2025-10",
-  "summary": "Brought onto BairesDev's delivery team as a senior engineer to speed up a delayed ERP build for a large agricultural cooperative, covering agronomy, grain contracts and settlements, feed, energy and food.",
+  "summary": "Brought onto BairesDev's delivery team as a senior engineer to speed up the ERP build for a large agricultural cooperative, covering agronomy, grain contracts and settlements, feed, energy and food.",
   "highlights": [
     "Focused on the agronomy module, the largest and most critical one: material sourcing, nutrient mixing and payments.",
     "Built multi-currency conversion (CAD, USD, GBP) and profit-margin controls, and wrote the money-critical logic: settlements, deferred settlement reversals and month-end prices.",
@@ -30,7 +30,7 @@
     "Docker",
     "AWS"
   ],
-  "growth": "Went from being brought in to speed up a late project to owning the financial calculations, and finished my scope before the version-1 handoff.",
+  "growth": "Joined to speed up the build as a senior engineer, and ended up owning the financial calculations the business runs on.",
   "relatedProjects": [
     "business-crm"
   ],

@@ -8,7 +8,7 @@
   "end": "2023-08",
   "summary": "Frontend-heavy work (about 80/20) on content sites where SEO drives revenue.",
   "highlights": [
-    "Rebuilt image lazy loading across credit-card offer pages after the previous implementation failed.",
+    "Rebuilt image lazy loading across credit-card offer pages.",
     "Built GraphQL-backed features in Next.js tuned for SEO and monetization.",
     "Integrated WordPress-backed CMS content with pixel-perfect CSS.",
     "Shipped in a fast release cadence with TypeScript throughout."
