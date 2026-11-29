@@ -185,10 +185,15 @@ export function NvimCursor() {
       setObjectBox({ left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top })
     }
     measure()
+    // the selection tint fills the object's own background, so a cut-out photo sits on it like a card
+    el.setAttribute('data-nvim-selected', '')
     const ro = new ResizeObserver(measure)
     ro.observe(document.body)
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      el.removeAttribute('data-nvim-selected')
+    }
   }, [enabled, state.object, pathname])
 
   useEffect(() => () => {

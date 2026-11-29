@@ -240,6 +240,11 @@
   stroke: color-mix(in srgb, var(--fg) 70%, transparent);
   stroke-width: 1.5;
 }
+/* The selected object itself takes the selection tint as its background, like a selected table
+   cell with a picture in it: it shows through transparent areas, so a cut-out photo reads as a card */
+[data-nvim-selected] {
+  background-color: rgb(var(--glow-a) / 0.28);
+}
 /* Visual mode: a flat accent tint, clearly apart from the grey dot mesh of the word highlight */
 .nvim-live ::selection {
   background: rgb(var(--glow-a) / 0.28);
