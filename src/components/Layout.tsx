@@ -60,11 +60,10 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
           <Link to="/" viewTransition className="ls-brand flex items-center gap-2.5" aria-label={`${site.name}, home`}>
-            <span className="font-mono text-[15px] text-muted" aria-hidden>
-              ~/
-            </span>
-            <span className="ls-cursor" aria-hidden>
-              LS
+            <span className="ls-prompt" aria-hidden>
+              <span className="mr-1 font-normal text-muted">~/</span>
+              <span className="ls-word">LS</span>
+              <span className="ls-cursor" />
             </span>
             <span className="ml-1 hidden font-semibold sm:inline">{site.name}</span>
           </Link>

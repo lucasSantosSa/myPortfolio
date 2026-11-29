@@ -69,8 +69,8 @@
   to { opacity: 1; }
 }
 @keyframes ls-blink {
-  0%, 49.99% { background: var(--fg); color: var(--bg); }
-  50%, 100% { background: transparent; color: var(--fg); }
+  0%, 49.99% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 @layer base {
@@ -110,18 +110,27 @@
 .reveal { opacity: 1; }
 
 /* The header's LS block: a terminal cursor that blinks by inverting. The site's one deliberate animation. */
-.ls-cursor {
-  display: inline-grid;
-  place-items: center;
-  height: 1.6em;
-  padding: 0 0.18em;
+.ls-prompt {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-mono);
+  font-size: 1.05rem;
   font-weight: 600;
-  font-size: 1.15rem;
   line-height: 1;
-  letter-spacing: 0.02em;
+}
+/* Word under the cursor, highlighted the way vim-illuminate / cursorword plugins do */
+.ls-word {
+  padding: 0.22em 0.12em;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--fg) 11%, transparent);
+}
+/* Block cursor sitting just after the last character */
+.ls-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.3em;
+  margin-left: 1px;
   background: var(--fg);
-  color: var(--bg);
   animation: ls-blink 1.06s steps(1, end) infinite;
 }
 .ls-brand:hover .ls-cursor,
