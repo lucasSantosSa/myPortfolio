@@ -1,0 +1,14 @@
+#!/bin/sh
+# main only changes through pull requests and is never deleted.
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    if [ "$local_sha" = "$zero" ]; then
+      echo "pre-push: main is never deleted." >&2
+    else
+      echo "pre-push: main only changes through a pull request." >&2
+    fi
+    exit 1
+  fi
+done
+exit 0

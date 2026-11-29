@@ -4,6 +4,7 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "build": "tsc --noEmit -p . && vite build",
     "start": "node server/serve.mjs",
     "prebuild": "node scripts/ensure-deps.mjs",
