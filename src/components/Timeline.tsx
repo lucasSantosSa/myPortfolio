@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { sidequestsFor } from '../content/load'
 import { compareChronological, type TimelineEntry } from '../content/schema'
 import { formatDuration, formatMonth } from '../lib/format'
-import { LogoPlates, PageArt, presetHeading, themeStyle, usePageTheme } from './chapterThemes'
+import { chapterPalette, LogoPlates, PageArt, presetHeading, themeStyle, usePageTheme, useSiteDark } from './chapterThemes'
 import { Tags } from './ProjectBits'
 import { ChapterQuests } from './Sidequests'
 
@@ -32,10 +32,10 @@ export function EntryDetail({ entry, position }: { entry: TimelineEntry; positio
         <LogoPlates theme={entry.theme} />
       </div>
       <h2 className={`mt-3 text-3xl leading-tight sm:text-[2.75rem] ${presetHeading(entry.theme) || 'font-display font-bold [font-stretch:80%]'}`} style={accent}>
-        {entry.org}
+        {entry.org === 'Independent' ? entry.title : entry.org}
       </h2>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold">
-        {entry.title}
+        {entry.org === 'Independent' ? entry.org : entry.title}
         {entry.contract && <span className="chip">contract</span>}
       </p>
       <p className="mt-5 max-w-3xl leading-relaxed">{entry.summary}</p>
@@ -78,7 +78,8 @@ export function ExperienceExplorer({ entries, initial }: { entries: TimelineEntr
   const chrono = useMemo(() => [...entries].sort(compareChronological), [entries])
   const entry = entries.find((e) => e.slug === selected)
   const idx = chrono.findIndex((e) => e.slug === selected)
-  usePageTheme(entry?.theme)
+  const dark = useSiteDark()
+  usePageTheme(entry?.theme, dark)
 
   const select = (slug: string, focus = false) => {
     setSelected(slug)
@@ -103,7 +104,7 @@ export function ExperienceExplorer({ entries, initial }: { entries: TimelineEntr
             title={`${e.shortName ?? e.org} · ${shortDate(e)}`}
             onClick={() => setSelected(e.slug)}
             className="h-11 min-w-11 flex-1 rounded-[1px] transition-opacity"
-            style={{ background: e.theme?.primary ?? 'var(--fg)', opacity: e.slug === selected ? 1 : 0.28 }}
+            style={{ background: e.theme ? chapterPalette(e.theme, dark).accent : 'var(--fg)', opacity: e.slug === selected ? 1 : 0.28 }}
           />
         ))}
       </div>
@@ -141,10 +142,10 @@ export function ExperienceExplorer({ entries, initial }: { entries: TimelineEntr
             role="tabpanel"
             aria-live="polite"
             aria-label={`${entry.title}, ${entry.org}`}
-            style={themeStyle(entry.theme)}
+            style={themeStyle(entry.theme, dark)}
             className="relative min-w-0 rounded-[2px] border border-fg bg-card p-6 text-fg transition-[background-color,color] duration-300 sm:p-10"
           >
-            <PageArt theme={entry.theme} id={`art-${entry.slug}`} />
+            <PageArt theme={entry.theme} id={`art-${entry.slug}`} dark={dark} />
             <div key={entry.slug} className="relative animate-[detail-in_0.2s_ease-out]">
               <EntryDetail entry={entry} position={`Chapter ${idx + 1} of ${chrono.length}`} />
             </div>
@@ -154,8 +155,8 @@ export function ExperienceExplorer({ entries, initial }: { entries: TimelineEntr
               </button>
               <button
                 type="button"
-                className="btn min-h-11 px-[18px] font-semibold text-white disabled:opacity-40"
-                style={{ background: 'rgb(var(--glow-a))' }}
+                className="btn min-h-11 px-[18px] font-semibold disabled:opacity-40"
+                style={{ background: 'var(--accent-fill)', color: 'var(--on-accent)' }}
                 disabled={idx >= chrono.length - 1}
                 onClick={() => setSelected(chrono[idx + 1].slug)}
               >
