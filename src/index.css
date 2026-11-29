@@ -121,14 +121,15 @@
 /* Word under the cursor, highlighted the way vim-illuminate / cursorword plugins do */
 .ls-word {
   padding: 0.22em 0.12em;
-  /* a fine mesh of points instead of a flat box */
-  /* each 2px tile holds two staggered points, both fully inside it; `space` only draws whole
+  /* a fine mesh of points; each 2px tile holds two staggered points, both fully inside it; `space` only draws whole
      tiles, so no point is ever cut off at the edges */
   background-image:
     radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px),
     radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px);
   background-size: 2px 2px;
   background-repeat: space;
+  /* faint see-through square under the mesh */
+  background-color: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
