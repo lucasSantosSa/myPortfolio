@@ -1,8 +1,9 @@
 {
   "slug": "unipac",
   "kind": "education",
-  "title": "Computer Engineering",
+  "title": "Computer Engineering coursework",
   "org": "Universidade Presidente Antônio Carlos (UNIPAC)",
+  "shortName": "UNIPAC",
   "start": "2015-01",
   "end": "2016-12",
   "summary": "A year of Computer Engineering focused on mechatronics, robotics and automation, before moving to Computer Science.",

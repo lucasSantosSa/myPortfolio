@@ -71,6 +71,9 @@ export function TimelineEditor({
         <Field id="t-org" label="Organization">
           <TextInput id="t-org" value={t.org} onChange={(v) => set('org', v)} placeholder="Company, school or event" />
         </Field>
+        <Field id="t-short" label="Short name" hint="Optional label for the chapter list, e.g. UFOP.">
+          <TextInput id="t-short" value={t.shortName} onChange={(v) => set('shortName', v || undefined)} />
+        </Field>
         <Field id="t-kind" label="Kind">
           <Select id="t-kind" value={t.kind ?? 'work'} options={kinds} onChange={(v) => set('kind', v)} />
         </Field>
@@ -95,6 +98,11 @@ export function TimelineEditor({
         <div className="sm:col-span-2">
           <Field id="t-summary" label="Summary">
             <TextArea id="t-summary" rows={3} value={t.summary} onChange={(v) => set('summary', v)} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field id="t-brief" label="One-line brief" hint="Shown in the home page work list.">
+            <TextInput id="t-brief" value={t.brief} onChange={(v) => set('brief', v || undefined)} maxLength={200} />
           </Field>
         </div>
         <div className="sm:col-span-2">

@@ -1,12 +1,13 @@
 {
   "slug": "red-ventures",
   "kind": "work",
-  "title": "Fullstack TypeScript & React Engineer",
+  "title": "Full-Stack TypeScript and React Engineer",
   "org": "Red Ventures",
   "contract": true,
   "start": "2023-05",
   "end": "2023-08",
   "summary": "Frontend-heavy work (about 80/20) on content sites where SEO drives revenue.",
+  "brief": "Rebuilt image lazy loading across credit-card offer pages.",
   "highlights": [
     "Rebuilt image lazy loading across credit-card offer pages.",
     "Built GraphQL-backed features in Next.js tuned for SEO and monetization.",

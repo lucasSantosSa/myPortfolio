@@ -231,7 +231,7 @@ export function SpiderSense() {
       {scene.id === 'spider' && <SpiderWeb />}
       {scene.id === 'campfire' && <Campfire />}
       {scene.id === 'blackhole' && <BlackHole />}
-      <div className="absolute bottom-8 left-1/2 w-max max-w-[90vw] -translate-x-1/2 animate-[detail-in_0.4s_ease-out] rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-xl backdrop-blur">
+      <div className="absolute bottom-8 left-1/2 w-max max-w-[90vw] -translate-x-1/2 animate-[detail-in_0.4s_ease-out] rounded-[2px] border border-white/20 bg-black px-5 py-2.5 text-center font-mono text-sm text-white">
         {scene.caption}
         <span className="ml-2 font-mono text-[10px] font-normal text-white/60">
           {active + 1}/{scenes.length}

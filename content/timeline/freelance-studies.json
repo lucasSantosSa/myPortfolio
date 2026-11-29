@@ -1,11 +1,13 @@
 {
   "slug": "freelance-studies",
   "kind": "freelance",
-  "title": "Freelance & studies",
+  "title": "Freelance and studies",
   "org": "Independent",
+  "shortName": "Freelance and studies",
   "start": "2022-06",
   "end": "2022-12",
-  "summary": "Freelance and personal projects while finishing my Computer Science studies.",
+  "summary": "Freelance and personal projects while continuing my Computer Science coursework.",
+  "brief": "Solo projects end to end: a studio website, dashboards on Vercel, a map app with Firebase auth.",
   "highlights": [
     "Built UFOP Dashboards, a Next.js app presenting university data with per-dashboard pages, plus its Node backend.",
     "Built the Technoir studio website with a separate frontend and backend.",

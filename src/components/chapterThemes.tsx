@@ -34,7 +34,7 @@ const presets: Record<Preset, { surface: Surface; heading: string; font: string;
   print: {
     label: 'Print shop',
     heading: 'font-display uppercase tracking-tight font-bold',
-    font: "'Space Grotesk', sans-serif",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#f5f4ef', card: '#ffffff', fg: '#1d1d1b', muted: '#5d5d58', line: '#dcdbd3', chip: '#eeede6', bgSoft: '#efeee8', dark: false },
   },
   chalkboard: {
@@ -45,50 +45,50 @@ const presets: Record<Preset, { surface: Surface; heading: string; font: string;
   },
   academic: {
     label: 'University',
-    heading: "font-['Fraunces'] font-bold",
-    font: "'Fraunces', serif",
+    heading: "font-display font-bold",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#efe5d0', card: '#fbf6ea', fg: '#2b2118', muted: '#6b5d4f', line: '#ddcfb5', chip: '#f1e7d4', bgSoft: '#f4ecdb', dark: false },
   },
   blueprint: {
     label: 'Blueprint',
     heading: 'font-mono uppercase tracking-wide font-semibold',
-    font: "'JetBrains Mono', monospace",
+    font: "'IBM Plex Mono', monospace",
     surface: { bg: '#072c5a', card: '#0b3a7a', fg: '#eaf4ff', muted: '#a8c4e6', line: '#2a5ea3', chip: '#124a92', bgSoft: '#0a356c', dark: true },
   },
   terminal: {
     label: 'Terminal',
     heading: 'font-mono font-semibold',
-    font: "'JetBrains Mono', monospace",
+    font: "'IBM Plex Mono', monospace",
     surface: { bg: '#020503', card: '#070d08', fg: '#d1fadf', muted: '#7fb894', line: '#1d3324', chip: '#102016', bgSoft: '#060b07', dark: true },
   },
   editorial: {
     label: 'Editorial',
     heading: 'font-display uppercase font-bold tracking-tight',
-    font: "'Fraunces', serif",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#f3efe6', card: '#fbf9f4', fg: '#141414', muted: '#55524c', line: '#d9d3c6', chip: '#ebe6db', bgSoft: '#f7f4ec', dark: false },
   },
   outdoors: {
     label: 'Outdoors',
     heading: 'font-display font-bold',
-    font: "'Space Grotesk', sans-serif",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#0f1c17', card: '#15261f', fg: '#eef4ef', muted: '#a9bbb1', line: '#284036', chip: '#1c3229', bgSoft: '#12221c', dark: true },
   },
   legal: {
     label: 'Legal',
-    heading: "font-['Fraunces'] font-semibold",
-    font: "'Fraunces', serif",
+    heading: "font-display font-semibold",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#e8eef6', card: '#f6f8fb', fg: '#0d1b2a', muted: '#4f5d6e', line: '#d0dae6', chip: '#e2e9f2', bgSoft: '#eef2f7', dark: false },
   },
   harvest: {
     label: 'Harvest',
     heading: 'font-display font-bold',
-    font: "'Space Grotesk', sans-serif",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#f8eedb', card: '#fffaf0', fg: '#2d1a0e', muted: '#6e5a48', line: '#ead9ba', chip: '#f4e7cc', bgSoft: '#fbf3e3', dark: false },
   },
   travel: {
     label: 'Travel',
     heading: 'font-display font-bold',
-    font: "'Space Grotesk', sans-serif",
+    font: "'Archivo', sans-serif",
     surface: { bg: '#141318', card: '#1d1b22', fg: '#f4f1ee', muted: '#a9a3a0', line: '#2f2c35', chip: '#26232c', bgSoft: '#18171d', dark: true },
   },
 }
@@ -244,7 +244,7 @@ export function ChapterArt({ theme }: { theme?: ChapterTheme }) {
               <circle cx="100" cy="100" r="92" strokeWidth="4" />
               <circle cx="100" cy="100" r="76" strokeWidth="1.5" />
               <path id="arc" d="M100 100 m-64 0 a64 64 0 1 1 128 0 a64 64 0 1 1 -128 0" />
-              <text fontFamily="Fraunces" fontSize="15" fill={p} letterSpacing="3">
+              <text fontFamily="Archivo" fontSize="15" fill={p} letterSpacing="3">
                 <textPath href="#arc">SCIENTIA · LABOR · CURIOSITAS ·</textPath>
               </text>
               <path d="M100 66 l10 22 24 3 -18 16 5 24 -21 -12 -21 12 5 -24 -18 -16 24 -3 z" fill={p} />
@@ -270,7 +270,7 @@ export function ChapterArt({ theme }: { theme?: ChapterTheme }) {
               <rect x="70" y="105" width="28" height="45" />
               <rect x="120" y="100" width="34" height="24" />
               <path d="M30 150 h160" strokeDasharray="4 4" />
-              <text x="80" y="14" fill="#eaf4ff" fontSize="9" fontFamily="JetBrains Mono" stroke="none">
+              <text x="80" y="14" fill="#eaf4ff" fontSize="9" fontFamily="IBM Plex Mono" stroke="none">
                 GUTTER · 32ft
               </text>
             </svg>,
@@ -296,7 +296,7 @@ export function ChapterArt({ theme }: { theme?: ChapterTheme }) {
           {layer({ backgroundImage: `linear-gradient(90deg, currentColor 1px, transparent 1px)`, backgroundSize: '33.33% 100%', opacity: 0.05 })}
           {layer(
             {},
-            <span className="absolute -top-6 right-8 font-['Fraunces'] text-[10rem] leading-none font-bold" style={{ color: p, opacity: 0.15 }}>
+            <span className="absolute -top-6 right-8 font-display text-[10rem] leading-none font-bold" style={{ color: p, opacity: 0.15 }}>
               “
             </span>,
           )}
@@ -325,7 +325,7 @@ export function ChapterArt({ theme }: { theme?: ChapterTheme }) {
           )}
           {layer(
             {},
-            <span className="absolute top-2 right-8 font-['Fraunces'] text-8xl" style={{ color: p, opacity: 0.12 }}>
+            <span className="absolute top-2 right-8 font-display text-8xl" style={{ color: p, opacity: 0.12 }}>
               §
             </span>,
           )}
@@ -385,21 +385,6 @@ export function PageArt({ theme, id }: { theme?: ChapterTheme; id?: string }) {
     <div key={id} className="pointer-events-none fixed inset-0 -z-10 animate-[detail-in_0.9s_ease-out] overflow-hidden text-fg" aria-hidden>
       <ChapterArt theme={theme} />
     </div>
-  )
-}
-
-/** Soft full-page wash in the chapter's colors (fades in on change). */
-export function PageWash({ theme, id }: { theme?: ChapterTheme; id?: string }) {
-  if (!theme) return null
-  return (
-    <div
-      key={id}
-      className="pointer-events-none fixed inset-0 -z-10 animate-[detail-in_0.8s_ease-out]"
-      style={{
-        background: `radial-gradient(60rem 30rem at 85% 10%, ${theme.primary}26, transparent 70%), radial-gradient(50rem 30rem at 0% 90%, ${theme.secondary}22, transparent 70%)`,
-      }}
-      aria-hidden
-    />
   )
 }
 

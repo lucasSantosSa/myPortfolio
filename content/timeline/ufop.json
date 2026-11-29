@@ -1,8 +1,9 @@
 {
   "slug": "ufop",
   "kind": "education",
-  "title": "Computer Science",
+  "title": "Computer Science coursework",
   "org": "Universidade Federal de Ouro Preto (UFOP)",
+  "shortName": "UFOP",
   "start": "2016-01",
   "end": "2022-12",
   "summary": "Studied Computer Science with a strong focus on C and C++, plus Qt, Python and the React, Node, Express and TypeScript stack I went on to use professionally.",

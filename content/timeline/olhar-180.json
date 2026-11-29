@@ -7,6 +7,7 @@
   "start": "2023-01",
   "end": "2023-04",
   "summary": "Worked on a news-monitoring web scraper that city governments used to collect relevant coverage from news outlets.",
+  "brief": "News-monitoring web scraper used by city governments.",
   "highlights": [
     "Worked on the scraper and its Django application in Python."
   ],

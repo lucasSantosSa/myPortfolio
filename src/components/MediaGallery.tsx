@@ -4,16 +4,16 @@ import { asset, toEmbedUrl } from '../lib/format'
 
 function MediaView({ item, large }: { item: Media; large?: boolean }) {
   if (item.type === 'video') {
-    return <video src={asset(item.src)} controls preload="metadata" className="w-full rounded-xl bg-black" aria-label={item.alt || item.caption} />
+    return <video src={asset(item.src)} controls preload="metadata" className="w-full rounded-[2px] bg-black" aria-label={item.alt || item.caption} />
   }
   if (item.type === 'embed') {
     return (
-      <div className="aspect-video w-full overflow-hidden rounded-xl bg-chip">
+      <div className="aspect-video w-full overflow-hidden rounded-[2px] bg-chip">
         <iframe src={toEmbedUrl(item.src)} title={item.alt || item.caption || 'Embedded recording'} className="h-full w-full" allow="fullscreen; picture-in-picture" loading="lazy" />
       </div>
     )
   }
-  return <img src={asset(item.src)} alt={item.alt} loading="lazy" className={`w-full rounded-xl border border-line ${large ? 'max-h-[80vh] object-contain' : 'h-auto'}`} />
+  return <img src={asset(item.src)} alt={item.alt} loading="lazy" className={`w-full rounded-[2px] border border-line ${large ? 'max-h-[80vh] object-contain' : 'h-auto'}`} />
 }
 
 export function MediaGallery({ media }: { media: Media[] }) {
@@ -60,7 +60,7 @@ export function MediaGallery({ media }: { media: Media[] }) {
           if (e.key === 'ArrowLeft') step(-1)
         }}
         onClick={(e) => e.target === dialog.current && setOpen(null)}
-        className="m-auto w-[min(1200px,95vw)] rounded-2xl bg-card p-4 text-fg backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+        className="m-auto w-[min(1200px,95vw)] rounded-[2px] bg-card p-4 text-fg backdrop:bg-black/80"
         aria-label="Screenshot viewer"
       >
         {current && (

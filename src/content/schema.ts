@@ -80,6 +80,8 @@ export const timelineSchema = z.object({
   kind: z.enum(['work', 'freelance', 'education', 'teaching', 'design', 'activity']),
   title: z.string().min(1),
   org: z.string().min(1),
+  /** Short label for the chapter list, e.g. "UFOP" */
+  shortName: z.string().optional(),
   contract: z.boolean().default(false),
   /** Omit only for undated chapters (e.g. childhood), which need a dateLabel */
   start: yearMonth.optional(),
@@ -89,6 +91,8 @@ export const timelineSchema = z.object({
   dateLabel: z.string().optional(),
   location: z.string().optional(),
   summary: z.string().min(1),
+  /** One-line description used in the home page work list */
+  brief: z.string().optional(),
   highlights: z.array(z.string()).default([]),
   stack: z.array(z.string()).default([]),
   growth: z.string().optional(),

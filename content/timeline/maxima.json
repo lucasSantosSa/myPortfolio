@@ -1,11 +1,13 @@
 {
   "slug": "maxima",
   "kind": "work",
-  "title": "Operations Coordinator → Junior Fullstack Engineer",
-  "org": "MAXIMA Service Corporation (MaxServCorp)",
+  "title": "Operations Coordinator, then Junior Full-Stack Developer",
+  "org": "MAXIMA Service Corporation",
+  "shortName": "MAXIMA",
   "start": "2017-12",
   "end": "2022-06",
-  "summary": "Started in late 2017 on the business side of a US home-services company (gutter cleaning, power washing, painting), then moved into engineering in June 2020, where my software career officially began.",
+  "summary": "Started in December 2017 on the business side of a US home-services company (gutter cleaning, power washing, painting), then moved into engineering in June 2020 as a Junior Full-Stack Developer.",
+  "brief": "Ran back-office operations for a US home-services company, then built its first booking website, Node.js REST APIs and a scheduling bot.",
   "highlights": [
     "Coordinated a team of Brazilian field technicians working in the US: schedules, job assignments, and the English-language link to clients.",
     "Ran marketing and cold calling to bring in new customers.",

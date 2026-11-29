@@ -1,33 +1,10 @@
 {
   "name": "Lucas Santos",
   "role": "Senior Full-Stack Engineer",
-  "tagline": "Senior full-stack engineer with 6+ years shipping production software for travel, legal, agriculture and media companies. I work mostly in React, TypeScript, Node and PostgreSQL, and I care about fast, accessible interfaces.",
-  "headlineWords": [
-    "booking platforms",
-    "business systems",
-    "AI tools",
-    "developer tools"
-  ],
-  "location": "Belo Horizonte, Brazil · working remotely",
-  "about": "I grew up playing video games and wanting to know how everything inside the computer worked. By 10 I knew I wanted to work with computers, and I was already writing HTML and my first lines of C++.\n\nThe road wasn't a straight line. I taught myself AutoCAD and CorelDRAW and freelanced as a graphic designer, then taught English while working as a freelance IT technician, troubleshooting and supporting my clients' systems. I studied Computer Engineering at UNIPAC and then Computer Science at UFOP, with a lot of C/C++, Qt and Python, plus the React, Node and TypeScript stack I use today.\n\nMy first job in tech started on the business side: running the back office for a home-services company's field technicians, doing marketing and cold calls, and launching its first website. I moved into the engineering team there, and since then I've spent over six years shipping production software as a remote engineer for North American companies in travel, legal, agriculture and media.\n\nThat mix still shows in how I work: a designer's eye for detail, a teacher's patience for explaining things, and a support tech's habit of finding the real cause of a problem.",
-  "highlights": [
-    {
-      "value": "6+",
-      "label": "years shipping production web apps"
-    },
-    {
-      "value": "7",
-      "label": "companies across travel, legal, agriculture and media"
-    },
-    {
-      "value": "Senior",
-      "label": "frontend engineer on a multi-tenant travel platform"
-    },
-    {
-      "value": "EN·PT",
-      "label": "native in both English and Portuguese"
-    }
-  ],
+  "tagline": "Senior full-stack engineer. 6+ years building React, Node.js and TypeScript products for North American clients.",
+  "location": "Belo Horizonte, Brazil · GMT-3",
+  "about": "I grew up playing video games and wanting to know how the computer worked. By 10 I was writing HTML and my first lines of C++.\n\nBefore code became my job I freelanced as a graphic designer in CorelDRAW and AutoCAD, taught English, worked as a freelance IT technician, and did Computer Engineering and Computer Science coursework. My first tech job started on the business side of a US home-services company and moved into its engineering team in 2020.\n\nFrom May 2023 to November 2026 I worked through BairesDev as a contract engineer for US and Canadian clients in travel, legal, agriculture and media.",
+  "highlights": [],
   "contact": {
     "email": "lucas.s.sa@hotmail.com",
     "whatsapp": "5531975564250"
