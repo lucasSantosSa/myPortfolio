@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { site } from '../content/load'
 import { whatsappLink } from '../lib/format'
 import { NvimCursor } from '../cursor/NvimCursor'
+import { cursorStore } from '../cursor/state'
 import { SpiderSense } from './SpiderSense'
 
 function ThemeToggle() {
@@ -120,7 +121,17 @@ export function Layout() {
 
       <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
-          <Link to="/" viewTransition className="ls-brand flex items-baseline gap-2.5" aria-label={`${site.name}, home`}>
+          <Link
+            to="/"
+            viewTransition
+            className="ls-brand flex items-baseline gap-2.5"
+            aria-label={`${site.name}, home`}
+            // home also puts the site-wide cursor back in the logo, in its starting state
+            onClick={() => {
+              document.getSelection()?.removeAllRanges()
+              cursorStore.dispatch({ type: 'reset' })
+            }}
+          >
             <span ref={meshRef} className="ls-prompt" aria-hidden>
               <span className="mr-1 font-normal text-muted">~/</span>
               <span className="ls-word">

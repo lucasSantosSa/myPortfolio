@@ -97,6 +97,17 @@ export function NvimCursor() {
     }
   }, [enabled])
 
+  // --- back in the starting state (the logo was clicked): forget where the block was -------
+  useEffect(() => {
+    if (state.mode !== 'start') return
+    cancelAnimationFrame(frame.current)
+    current.current = null
+    lastBox.current = ''
+    lastWord.current = ''
+    setPoints(null)
+    setWord([])
+  }, [state.mode])
+
   // --- the logo's own cursor hides once this one is live -----------------------------------
   useEffect(() => {
     document.documentElement.classList.toggle('nvim-live', enabled && state.mode === 'live')

@@ -92,3 +92,10 @@ describe('object selection', () => {
     expect(cursorReducer(picked, { type: 'object' }).object).toBeUndefined()
   })
 })
+
+describe('reset', () => {
+  it('puts a live cursor back in the starting state', () => {
+    const live = cursorReducer(initialCursor, { type: 'select', collapsed: false, pos: pos(1) })
+    expect(cursorReducer(live, { type: 'reset' })).toEqual(initialCursor)
+  })
+})

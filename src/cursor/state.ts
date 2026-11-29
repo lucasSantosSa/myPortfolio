@@ -36,6 +36,8 @@ export type CursorEvent =
   | { type: 'relocate'; pos?: CursorPos }
   /** A click on a non-text element selects it; no element (a click on empty space) deselects */
   | { type: 'object'; el?: Element }
+  /** Back to the starting state, parked in the logo (the logo link does this) */
+  | { type: 'reset' }
 
 export const initialCursor: CursorState = { mode: 'start', visual: false }
 
@@ -52,6 +54,8 @@ export function cursorReducer(state: CursorState, event: CursorEvent): CursorSta
     case 'relocate':
       if (state.mode === 'start') return state
       return { ...state, pos: event.pos, visual: false, object: undefined }
+    case 'reset':
+      return state.mode === 'start' ? state : initialCursor
     case 'object':
       if (state.mode === 'start' || state.object === event.el) return state
       return { ...state, object: event.el, visual: false }
