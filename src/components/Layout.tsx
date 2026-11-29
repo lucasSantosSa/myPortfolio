@@ -59,7 +59,7 @@ export function Layout() {
 
       <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
-          <Link to="/" viewTransition className="ls-brand flex items-center gap-2.5" aria-label={`${site.name}, home`}>
+          <Link to="/" viewTransition className="ls-brand flex items-baseline gap-2.5" aria-label={`${site.name}, home`}>
             <span className="ls-prompt" aria-hidden>
               <span className="mr-1 font-normal text-muted">~/</span>
               <span className="ls-word">LS</span>

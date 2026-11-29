@@ -112,7 +112,7 @@
 /* The header's LS block: a terminal cursor that blinks by inverting. The site's one deliberate animation. */
 .ls-prompt {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   font-family: var(--font-mono);
   font-size: 1.05rem;
   font-weight: 600;
@@ -121,8 +121,9 @@
 /* Word under the cursor, highlighted the way vim-illuminate / cursorword plugins do */
 .ls-word {
   padding: 0.22em 0.12em;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--fg) 11%, transparent);
+  /* a fine mesh of points instead of a flat box */
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 38%, transparent) 0.55px, transparent 0.8px);
+  background-size: 3px 3px;
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
@@ -130,6 +131,8 @@
   width: 0.6em;
   height: 1.3em;
   margin-left: 1px;
+  /* sit in the text cell: from the cap line down past the baseline, like a terminal block */
+  transform: translateY(0.22em);
   background: var(--fg);
   animation: ls-blink 1.06s steps(1, end) infinite;
 }
