@@ -185,6 +185,22 @@
 .nvim-live .ls-match {
   text-decoration: none;
 }
+/* First-letter hints on the cursor's line: the same faint underline the logo puts under L and S,
+   drawn just below the character's glyph box */
+.nvim-hint {
+  position: absolute;
+  pointer-events: none;
+  z-index: 44;
+}
+.nvim-hint::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
+}
 /* An inverting block, like reverse video: white + difference flips whatever is underneath */
 .nvim-cursor {
   position: absolute;

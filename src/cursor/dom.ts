@@ -208,3 +208,26 @@ export function stepWord(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
   }
   return start !== pos ? start : undefined
 }
+
+/**
+ * First letters of every word on the cursor's screen line, like the hints jump plugins
+ * (quick-scope, leap) draw: each one is a spot a word motion can land on.
+ */
+export function lineWordStarts(pos: CursorPos): DOMRect[] {
+  const here = charRect(pos)
+  if (!here) return []
+  const line: { pos: CursorPos; rect: DOMRect }[] = []
+  for (const c of charsFrom(pos, -1)) {
+    if (!onSameLine(c.rect, here)) break
+    line.unshift(c)
+  }
+  line.push({ pos, rect: here })
+  for (const c of charsFrom(pos, 1)) {
+    if (!onSameLine(c.rect, here)) break
+    line.push(c)
+  }
+  const ch = (c: { pos: CursorPos }) => c.pos.node.data[c.pos.offset]
+  return line
+    .filter((c, i) => !isSpace(ch(c)) && (i === 0 || isSpace(ch(line[i - 1])) || line[i - 1].rect.right < c.rect.left - 2))
+    .map((c) => c.rect)
+}

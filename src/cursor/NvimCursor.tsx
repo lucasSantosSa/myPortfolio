@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
-import { charAt, charRect, firstCharIn, objectAt, selectionHead, stepChar, stepLine, stepWord, wordRects } from './dom'
+import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead, stepChar, stepLine, stepWord, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { cursorStore } from './state'
 
@@ -36,9 +36,14 @@ function targetBox(pos: Parameters<typeof charRect>[0]): Box | undefined {
 
 /** Page-coordinate boxes of the word under the cursor, snapped to device pixels so the mesh stays sharp. */
 function wordBoxes(pos: Parameters<typeof charRect>[0]): Box[] {
+  return toPage(wordRects(pos))
+}
+
+/** Screen rects to page-coordinate boxes, snapped to device pixels so thin lines stay sharp. */
+function toPage(rects: DOMRect[]): Box[] {
   const dpr = window.devicePixelRatio || 1
   const snap = (v: number) => Math.round(v * dpr) / dpr
-  return wordRects(pos).map((r) => {
+  return rects.map((r) => {
     const left = snap(r.left + window.scrollX)
     const top = snap(r.top + window.scrollY)
     return { left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top }
@@ -59,6 +64,7 @@ export function NvimCursor() {
   const [hidden, setHidden] = useState(false)
   const [moving, setMoving] = useState(false)
   const [word, setWord] = useState<Box[]>([])
+  const [hints, setHints] = useState<Box[]>([])
   const [objectBox, setObjectBox] = useState<Box | null>(null)
   const current = useRef<Point[] | null>(null)
   const frame = useRef(0)
@@ -118,6 +124,7 @@ export function NvimCursor() {
     lastWord.current = ''
     setPoints(null)
     setWord([])
+    setHints([])
   }, [state.mode])
 
   // --- keyboard: arrows move the cursor a character or a line, Enter follows a link ---------------------------
@@ -197,10 +204,12 @@ export function NvimCursor() {
       const box = targetBox(pos)
       if (!box) return
       const words = wordBoxes(pos)
-      const wordKey = JSON.stringify(words)
+      const starts = toPage(lineWordStarts(pos))
+      const wordKey = JSON.stringify([words, starts])
       if (wordKey !== lastWord.current) {
         lastWord.current = wordKey
         setWord(words)
+        setHints(starts)
       }
       const key = `${box.left}|${box.top}|${box.width}|${box.height}`
       if (key === lastBox.current) return
@@ -303,6 +312,10 @@ export function NvimCursor() {
       {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
       {!state.visual && !state.object && !hidden && word.map((b, i) => (
         <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
+      ))}
+      {/* the first letter of each word on the cursor's line is underlined, as in the logo */}
+      {!state.visual && !state.object && !hidden && hints.map((b, i) => (
+        <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
