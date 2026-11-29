@@ -164,6 +164,38 @@
 .ls-cursor::before {
   content: '\200b';
 }
+/* ---------- site-wide Neovim cursor (src/cursor) ---------- */
+/* Once the cursor is live it leaves the logo */
+.nvim-live .ls-cursor {
+  visibility: hidden;
+}
+/* An inverting block, like reverse video: white + difference flips whatever is underneath */
+.nvim-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 45;
+  mix-blend-mode: difference;
+}
+.nvim-cursor polygon {
+  fill: #fff;
+}
+.nvim-cursor-idle polygon {
+  animation: ls-blink 1.06s steps(1, end) infinite;
+}
+.ls-unfocused .nvim-cursor polygon {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  animation: none;
+}
+/* Visual mode: selections get Neovim's flat Visual tint instead of the browser blue */
+.nvim-live ::selection {
+  background: color-mix(in srgb, var(--fg) 24%, transparent);
+  color: inherit;
+}
 .ls-brand:hover .ls-cursor,
 .ls-brand:focus-visible .ls-cursor {
   animation-play-state: paused;
@@ -183,6 +215,7 @@
     transition-duration: 0.01ms !important;
   }
   .ls-cursor { animation: none; }
+  .nvim-cursor-idle polygon { animation: none; }
 }
 
 /* ---------- utilities ---------- */

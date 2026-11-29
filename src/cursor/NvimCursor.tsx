@@ -1,0 +1,169 @@
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router'
+import { prefersReducedMotion } from '../components/motion'
+import { charAt, charRect, firstCharIn, selectionHead } from './dom'
+import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
+import { cursorStore } from './state'
+
+/** Clicks on these act normally and never move the cursor. */
+const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]'
+/** Editors keep the cursor solid while it moves and start blinking again after this pause. */
+const BLINK_RESUME_MS = 530
+
+const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
+
+/** Page-coordinate box of the character the cursor is on. */
+function targetBox(pos: Parameters<typeof charRect>[0]): Box | undefined {
+  const r = charRect(pos)
+  return r && { left: r.left + window.scrollX, top: r.top + window.scrollY, width: r.width, height: r.height }
+}
+
+/**
+ * Site-wide Neovim-style block cursor. Starts parked in the logo; the first text selection
+ * unlocks it, and from then on clicks place it on a character and selections drag it along.
+ * Drawn as an inverting overlay (like reverse video), so it never changes the page's text,
+ * selection or copy/paste, and screen readers ignore it.
+ */
+export function NvimCursor() {
+  const [enabled] = useState(finePointer)
+  const state = useSyncExternalStore(cursorStore.subscribe, cursorStore.get)
+  const { pathname } = useLocation()
+  const [points, setPoints] = useState<Point[] | null>(null)
+  const [hidden, setHidden] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const current = useRef<Point[] | null>(null)
+  const frame = useRef(0)
+  const blinkTimer = useRef(0)
+  const lastBox = useRef<string>('')
+
+  // --- input: clicks and selections -------------------------------------------------------
+  useEffect(() => {
+    if (!enabled) return
+    let down: { x: number; y: number } | null = null
+    const onDown = (e: PointerEvent) => {
+      down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
+    }
+    const onUp = (e: PointerEvent) => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return
+      if ((e.target as Element | null)?.closest?.(INTERACTIVE)) return
+      // let the browser settle the selection first: a double-click is a selection, not a click
+      requestAnimationFrame(() => {
+        if (!document.getSelection()?.isCollapsed) return
+        const pos = charAt(e.clientX, e.clientY)
+        if (pos) cursorStore.dispatch({ type: 'click', pos })
+      })
+    }
+    const onSelection = () => {
+      const sel = document.getSelection()
+      if (!sel || !sel.rangeCount) return
+      if (sel.isCollapsed) return cursorStore.dispatch({ type: 'select', collapsed: true })
+      cursorStore.dispatch({ type: 'select', collapsed: false, pos: selectionHead(sel) })
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('selectionchange', onSelection)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('selectionchange', onSelection)
+    }
+  }, [enabled])
+
+  // --- the logo's own cursor hides once this one is live -----------------------------------
+  useEffect(() => {
+    document.documentElement.classList.toggle('nvim-live', enabled && state.mode === 'live')
+  }, [enabled, state.mode])
+
+  // --- placement: measure the character and glide (or jump) to it ---------------------------
+  useLayoutEffect(() => {
+    if (!enabled || state.mode !== 'live') return
+    const place = () => {
+      const s = cursorStore.get()
+      let pos = s.pos
+      if (!pos || !charRect(pos)) {
+        // the text it sat on is gone (new page, changed chapter): start at the top, like a fresh buffer
+        const main = document.getElementById('main')
+        pos = firstCharIn(main?.querySelector('h1') ?? main)
+        if (pos) cursorStore.dispatch({ type: 'relocate', pos })
+        return
+      }
+      const box = targetBox(pos)
+      if (!box) return
+      const key = `${box.left}|${box.top}|${box.width}|${box.height}`
+      if (key === lastBox.current) return
+      lastBox.current = key
+      moveTo(box)
+    }
+
+    const moveTo = (box: Box) => {
+      cancelAnimationFrame(frame.current)
+      setMoving(true)
+      window.clearTimeout(blinkTimer.current)
+      blinkTimer.current = window.setTimeout(() => setMoving(false), BLINK_RESUME_MS)
+      const from = current.current
+      if (!from || prefersReducedMotion()) {
+        current.current = boxCorners(box)
+        setPoints(current.current)
+        return
+      }
+      const plan = planSmear(from, box)
+      const start = performance.now()
+      const tick = (now: number) => {
+        const { points: p, done } = smearAt(plan, now - start)
+        current.current = p
+        setPoints(p)
+        if (!done) frame.current = requestAnimationFrame(tick)
+      }
+      frame.current = requestAnimationFrame(tick)
+    }
+
+    place()
+    // text reflows (resize, fonts, content changes) move the character under the cursor
+    let queued = 0
+    const queue = () => {
+      cancelAnimationFrame(queued)
+      queued = requestAnimationFrame(place)
+    }
+    const ro = new ResizeObserver(queue)
+    ro.observe(document.body)
+    const mo = new MutationObserver(queue)
+    const main = document.getElementById('main')
+    if (main) mo.observe(main, { childList: true, subtree: true, characterData: true })
+    document.fonts?.ready.then(queue)
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+      cancelAnimationFrame(queued)
+    }
+  }, [enabled, state.mode, state.pos, pathname])
+
+  useEffect(() => () => {
+    cancelAnimationFrame(frame.current)
+    window.clearTimeout(blinkTimer.current)
+  }, [])
+
+  // --- keep it from floating over the sticky header when its text scrolls underneath --------
+  useEffect(() => {
+    if (!enabled || state.mode !== 'live') return
+    const check = () => {
+      const pos = cursorStore.get().pos
+      const header = document.querySelector('header')
+      if (!pos || !header) return setHidden(false)
+      const r = charRect(pos)
+      const inHeader = header.contains(pos.node)
+      setHidden(!!r && !inHeader && r.top < header.getBoundingClientRect().bottom)
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [enabled, state.mode, state.pos, points])
+
+  if (!enabled || state.mode !== 'live' || !points) return null
+  return createPortal(
+    <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden ? 0 : 1 }} data-nvim-skip>
+      <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
+    </svg>,
+    document.body,
+  )
+}
