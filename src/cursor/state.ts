@@ -25,6 +25,26 @@ export interface CursorState {
   visual: boolean
   /** A non-text element selected as a whole (image, chart, video); the text cursor hides meanwhile */
   object?: Element
+  /** The Vim easter egg's bottom bar, open once a Vim key is pressed until `:q` */
+  vim?: VimBar
+}
+
+/** What Neovim shows at the bottom of the window: the status line and the command line. */
+export interface VimBar {
+  /** Text being typed on the command line, with its `:`, `/` or `?`; the cursor sits there meanwhile */
+  cmd?: string
+  /** Message on the command line; several lines push the status line up, like Neovim */
+  message?: string[]
+  /** Red error text (E21, E45...) */
+  error?: boolean
+  /** Waiting for Enter, as after a message of several lines */
+  more?: boolean
+  /** Keys typed so far for an unfinished command (showcmd), like `d`, `2`, `gU` */
+  pending?: string
+  /** Shown on the right of the command line, like a search count `[2/5]` */
+  aside?: string
+  /** The last search pattern, whose matches stay highlighted ('hlsearch') until :noh */
+  hlsearch?: string
 }
 
 export type CursorEvent =
@@ -40,6 +60,8 @@ export type CursorEvent =
   | { type: 'move'; pos: CursorPos }
   /** Back to the starting state, parked in the logo (the logo link does this) */
   | { type: 'reset' }
+  /** Opens or updates the Vim bar (merged in); null closes it */
+  | { type: 'vim'; bar: VimBar | null; replace?: boolean }
 
 export const initialCursor: CursorState = { mode: 'start', visual: false }
 
@@ -53,12 +75,16 @@ export function cursorReducer(state: CursorState, event: CursorEvent): CursorSta
     case 'select':
       if (event.collapsed || !event.pos) return state.visual ? { ...state, visual: false } : state
       // the first real selection unlocks the cursor
-      return { mode: 'live', pos: event.pos, visual: true }
+      return { ...state, mode: 'live', pos: event.pos, visual: true, object: undefined }
     case 'relocate':
       if (state.mode === 'start') return state
       return { ...state, pos: event.pos, visual: false, object: undefined }
     case 'reset':
       return state.mode === 'start' ? state : initialCursor
+    case 'vim':
+      if (state.mode === 'start') return state
+      if (!event.bar) return state.vim ? { ...state, vim: undefined } : state
+      return { ...state, vim: event.replace ? event.bar : { ...state.vim, ...event.bar } }
     case 'object':
       if (state.mode === 'start' || state.object === event.el) return state
       return { ...state, object: event.el, visual: false }

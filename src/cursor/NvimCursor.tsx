@@ -4,7 +4,9 @@ import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
 import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead, stepChar, stepHeading, stepLine, stepWord, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
+import { column, lineNumber, matchRects } from './motions'
 import { cursorStore } from './state'
+import { fileName, reveal, vimKey } from './vim'
 
 /** Clicks on these act normally and never move the cursor. */
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]'
@@ -141,9 +143,22 @@ export function NvimCursor() {
     // the column the cursor wants on up/down, kept across short lines as Vim does
     let want: { x: number; from: unknown } | null = null
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') return follow(e)
+      if (e.defaultPrevented) return
+      // typing on the Vim command line takes every key
+      if (cursorStore.get().vim?.cmd !== undefined) {
+        if (vimKey(e)) e.preventDefault()
+        return
+      }
+      if (e.key === 'Enter' && follow(e)) return
       const motion = ARROWS[e.key]
-      if (!motion || e.metaKey || e.shiftKey || e.defaultPrevented) return
+      if (!motion) {
+        const focus = document.activeElement
+        if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
+        // the Vim easter egg: hjkl, w/b/e, gg/G, /search, :q and the rest
+        if (vimKey(e)) e.preventDefault()
+        return
+      }
+      if (e.metaKey || e.shiftKey) return
       // Ctrl (Option on a Mac): left/right jump by word, up/down jump between section titles
       const byWord = e.ctrlKey || e.altKey
       // typing in a form field, or a key meant for a focused control, keeps its usual meaning
@@ -174,23 +189,22 @@ export function NvimCursor() {
       const r = charRect(next)
       if (!r || inHeader(next)) return // the header never scrolls away
       const top = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + SCROLL_MARGIN
-      const bottom = window.innerHeight - SCROLL_MARGIN
       // instant, not the site's smooth scrolling, so the block and the page move together.
       // A section jump brings its title up under the header, like Vim's zt.
       if (byWord && axis === 'line') window.scrollBy({ top: r.top - top, behavior: 'instant' })
-      else if (r.top < top) window.scrollBy({ top: r.top - top, behavior: 'instant' })
-      else if (r.bottom > bottom) window.scrollBy({ top: r.bottom - bottom, behavior: 'instant' })
+      else reveal(next, SCROLL_MARGIN)
     }
     // Enter on a link's or button's text activates it, like a click (Ctrl/Cmd/Shift keep their usual new-tab meanings)
-    const follow = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey) return
+    const follow = (e: KeyboardEvent): boolean => {
+      if (e.defaultPrevented || e.altKey) return false
       const focus = document.activeElement
-      if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
+      if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return true
       const s = cursorStore.get()
       const link = s.object ? undefined : s.pos?.node.parentElement?.closest('a[href], button')
-      if (!link) return
+      if (!link) return false
       e.preventDefault()
       link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }))
+      return true
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -200,6 +214,36 @@ export function NvimCursor() {
   useEffect(() => {
     document.documentElement.classList.toggle('nvim-live', enabled && state.mode === 'live')
   }, [enabled, state.mode])
+
+  // --- the Vim bar: room for it at the end of the page, and its ruler ---------------------------
+  const vimOpen = !!state.vim
+  useEffect(() => {
+    document.documentElement.classList.toggle('nvim-vim', vimOpen)
+  }, [vimOpen])
+  const [ruler, setRuler] = useState({ at: '', where: '' })
+  useEffect(() => {
+    if (!vimOpen) return
+    const update = () => {
+      const pos = cursorStore.get().pos
+      if (!pos) return
+      const below = document.documentElement.scrollHeight - window.scrollY - window.innerHeight
+      const above = window.scrollY
+      const where = above <= 0 && below <= 1 ? 'All' : above <= 0 ? 'Top' : below <= 1 ? 'Bot' : `${Math.round((above * 100) / (above + below))}%`
+      setRuler({ at: `${lineNumber(pos)},${column(pos)}`, where })
+    }
+    update()
+    let queued = 0
+    const onScroll = () => {
+      cancelAnimationFrame(queued)
+      queued = requestAnimationFrame(update)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(queued)
+    }
+  }, [vimOpen, state.pos, pathname])
+  const [matches, setMatches] = useState<Box[]>([])
 
   // --- placement: measure the character and glide (or jump) to it ---------------------------
   useLayoutEffect(() => {
@@ -214,7 +258,9 @@ export function NvimCursor() {
         if (pos) cursorStore.dispatch({ type: 'relocate', pos })
         return
       }
-      const pin = inHeader(pos)
+      // typing a command: the cursor goes down into the command line, as it does in Neovide
+      const caret = s.vim?.cmd !== undefined ? document.querySelector('.nvim-cmd-caret') : null
+      const pin = !!caret || inHeader(pos)
       if (pin !== pinnedRef.current) {
         // switching between page and window coordinates: carry the drawn block across so the glide starts where it is
         const sign = pin ? -1 : 1
@@ -223,10 +269,14 @@ export function NvimCursor() {
         lastBox.current = ''
         setPinned(pin)
       }
-      const box = targetBox(pos, pin)
+      const hl = s.vim?.hlsearch
+      const found = hl ? toPage(matchRects(hl)) : []
+      setMatches((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found))
+      const c = caret?.getBoundingClientRect()
+      const box = c ? { left: c.left, top: c.top, width: c.width, height: c.height } : targetBox(pos, pin)
       if (!box) return
-      const words = toPage(wordRects(pos), pin)
-      const starts = toPage(lineWordStarts(pos), pin)
+      const words = caret ? [] : toPage(wordRects(pos), pin)
+      const starts = caret ? [] : toPage(lineWordStarts(pos), pin)
       const wordKey = JSON.stringify([words, starts])
       if (wordKey !== lastWord.current) {
         lastWord.current = wordKey
@@ -279,7 +329,7 @@ export function NvimCursor() {
       mo.disconnect()
       cancelAnimationFrame(queued)
     }
-  }, [enabled, state.mode, state.pos, pathname])
+  }, [enabled, state.mode, state.pos, pathname, state.vim?.cmd, state.vim?.hlsearch])
 
   // --- a selected object gets a frame with handles, kept on it as the page reflows -----------
   useLayoutEffect(() => {
@@ -339,7 +389,12 @@ export function NvimCursor() {
       {!state.visual && !state.object && !hidden && hints.map((b, i) => (
         <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
-      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
+      {/* 'hlsearch': every match of the last search stays marked until :noh */}
+      {state.vim?.hlsearch && matches.map((b, i) => (
+        <div key={i} className="nvim-match" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
+      ))}
+      {state.vim && <VimBarView bar={state.vim} file={fileName(pathname)} ruler={ruler} />}
+      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: (hidden && state.vim?.cmd === undefined) || state.object ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
       </svg>
       {/* like a locked picture in an office app: a frame with fixed corner marks and a padlock, no
@@ -357,5 +412,51 @@ export function NvimCursor() {
       )}
     </>,
     document.body,
+  )
+}
+
+/**
+ * Neovim's bottom two rows: the status line (file name, [RO], ruler) and the command line
+ * (messages, the command being typed, pending keys). A message of several lines takes over
+ * the rows above, ending in Neovim's "Press ENTER" prompt.
+ */
+function VimBarView({ bar, file, ruler }: { bar: NonNullable<ReturnType<typeof cursorStore.get>['vim']>; file: string; ruler: { at: string; where: string } }) {
+  const message = bar.message ?? []
+  if (bar.more) {
+    return (
+      <div className="nvim-bar" aria-live="polite" data-nvim-skip>
+        {message.map((line, i) => (
+          <div key={i} className={`nvim-row${i > 0 && bar.error ? ' nvim-error' : ''}`}>
+            {line}
+          </div>
+        ))}
+        <div className="nvim-row nvim-more">Press ENTER or type command to continue</div>
+      </div>
+    )
+  }
+  return (
+    <div className="nvim-bar" aria-live="polite" data-nvim-skip>
+      <div className="nvim-row nvim-status">
+        <span className="nvim-file">{file} [RO]</span>
+        <span className="nvim-ruler">
+          <span>{ruler.at}</span>
+          <span>{ruler.where}</span>
+        </span>
+      </div>
+      <div className="nvim-row nvim-cmdline">
+        {bar.cmd !== undefined ? (
+          <span>
+            {bar.cmd}
+            <span className="nvim-cmd-caret"> </span>
+          </span>
+        ) : (
+          <span className={bar.error ? 'nvim-error' : undefined}>{message[0] ?? ''}</span>
+        )}
+        <span className="nvim-ruler">
+          <span>{bar.cmd === undefined ? (bar.aside ?? '') : ''}</span>
+          <span className="nvim-showcmd">{bar.pending ?? ''}</span>
+        </span>
+      </div>
+    </div>
   )
 }

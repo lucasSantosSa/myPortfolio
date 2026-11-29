@@ -4,7 +4,7 @@ import type { CursorPos } from './state'
 /** Also screen-reader-only text (the skip link), which has boxes but nothing visible. */
 const SKIP = 'input, textarea, select, [contenteditable], [data-nvim-skip], script, style, svg, .sr-only'
 
-function usable(node: Node | null): node is Text {
+export function usable(node: Node | null): node is Text {
   if (!node || node.nodeType !== Node.TEXT_NODE) return false
   const text = node as Text
   const parent = text.parentElement
@@ -86,7 +86,7 @@ export function firstCharIn(root: Element | null): CursorPos | undefined {
   return undefined
 }
 
-const isSpace = (c: string | undefined) => c !== undefined && /\s/.test(c)
+export const isSpace = (c: string | undefined) => c !== undefined && /\s/.test(c)
 
 /**
  * The word the cursor is on, as character offsets in its text node. Words are separated by
@@ -128,7 +128,7 @@ export function objectAt(target: EventTarget | null): Element | undefined {
 // --- keyboard motions -----------------------------------------------------------------------
 
 /** Every visible character from `pos` onwards (not including it), forward or backward in page order. */
-function* charsFrom(pos: CursorPos, dir: 1 | -1): Generator<{ pos: CursorPos; rect: DOMRect }> {
+export function* charsFrom(pos: CursorPos, dir: 1 | -1): Generator<{ pos: CursorPos; rect: DOMRect }> {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (usable(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
   })
@@ -179,9 +179,9 @@ export function stepLine(pos: CursorPos, dir: 1 | -1, x: number): CursorPos | un
 }
 
 /** A visible gap (layout spacing, like between nav links) between two characters, which splits words as a space does. */
-const gapBetween = (before: DOMRect, after: DOMRect) => Math.abs(after.left - before.right) > 3
+export const gapBetween = (before: DOMRect, after: DOMRect) => Math.abs(after.left - before.right) > 3
 
-const onSameLine = (a: DOMRect, b: DOMRect) => {
+export const onSameLine = (a: DOMRect, b: DOMRect) => {
   const mid = (a.top + a.bottom) / 2
   return mid >= b.top && mid <= b.bottom
 }
@@ -220,26 +220,37 @@ export function stepWord(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
  * (quick-scope, leap) draw: each one is a spot a word motion can land on.
  */
 export function lineWordStarts(pos: CursorPos): DOMRect[] {
-  const here = charRect(pos)
-  if (!here) return []
-  const line: { pos: CursorPos; rect: DOMRect }[] = []
-  for (const c of charsFrom(pos, -1)) {
-    if (!onSameLine(c.rect, here)) break
-    line.unshift(c)
-  }
-  line.push({ pos, rect: here })
-  for (const c of charsFrom(pos, 1)) {
-    if (!onSameLine(c.rect, here)) break
-    line.push(c)
-  }
+  const line = lineOf(pos)
   const ch = (c: { pos: CursorPos }) => c.pos.node.data[c.pos.offset]
   return line
     .filter((c, i) => !isSpace(ch(c)) && (i === 0 || isSpace(ch(line[i - 1])) || gapBetween(line[i - 1].rect, c.rect)))
     .map((c) => c.rect)
 }
 
+/** Text in the site's sticky header, which stays on screen while the page scrolls under it. */
+export const inStickyHeader = (node: Node) => !!node.parentElement?.closest('header')
+
+/** Every visible character on the cursor's screen line, in order. */
+export function lineOf(pos: CursorPos): { pos: CursorPos; rect: DOMRect }[] {
+  const here = charRect(pos)
+  if (!here) return []
+  const line: { pos: CursorPos; rect: DOMRect }[] = []
+  // the sticky header can overlap a scrolled line on screen; it is never the same line
+  const top = inStickyHeader(pos.node)
+  for (const c of charsFrom(pos, -1)) {
+    if (!onSameLine(c.rect, here) || inStickyHeader(c.pos.node) !== top) break
+    line.unshift(c)
+  }
+  line.push({ pos, rect: here })
+  for (const c of charsFrom(pos, 1)) {
+    if (!onSameLine(c.rect, here) || inStickyHeader(c.pos.node) !== top) break
+    line.push(c)
+  }
+  return line
+}
+
 /** -1, 0 or 1 as `a` comes before, at or after `b` in page order. */
-function comparePos(a: CursorPos, b: CursorPos): number {
+export function comparePos(a: CursorPos, b: CursorPos): number {
   if (a.node === b.node) return Math.sign(a.offset - b.offset)
   return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 }
