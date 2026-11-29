@@ -1,13 +1,15 @@
 import type { CursorPos } from './state'
 
 /** Elements whose text the cursor never lands on: controls, form fields and the cursor itself. */
-const SKIP = 'input, textarea, select, button, [contenteditable], [data-nvim-skip], script, style, svg'
+/** Also screen-reader-only text (the skip link), which has boxes but nothing visible. */
+const SKIP = 'input, textarea, select, button, [contenteditable], [data-nvim-skip], script, style, svg, .sr-only'
 
 function usable(node: Node | null): node is Text {
   if (!node || node.nodeType !== Node.TEXT_NODE) return false
   const text = node as Text
-  if (!text.data.trim()) return false
   const parent = text.parentElement
+  // whitespace-only text is markup formatting, except where it is marked as real spaces
+  if (!text.data.trim() && !parent?.hasAttribute('data-nvim-text')) return false
   return !!parent && !parent.closest(SKIP)
 }
 

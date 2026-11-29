@@ -28,25 +28,31 @@ const CORNERS = ['nw', 'ne', 'se', 'sw'] as const
 
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
 
-/** Page-coordinate box of the character the cursor is on. */
-function targetBox(pos: Parameters<typeof charRect>[0]): Box | undefined {
+/**
+ * Text in the sticky header stays put while the page scrolls, so the cursor drawn on it is
+ * pinned to the window (position: fixed, window coordinates) instead of to the page.
+ */
+const inHeader = (pos: Parameters<typeof charRect>[0]) => !!pos.node.parentElement?.closest('header')
+
+/** Scroll offset to add to window coordinates: none when pinned to the window. */
+const offset = (pinned: boolean) => (pinned ? { x: 0, y: 0 } : { x: window.scrollX, y: window.scrollY })
+
+/** Box of the character the cursor is on, in page coordinates (or window ones when pinned). */
+function targetBox(pos: Parameters<typeof charRect>[0], pinned: boolean): Box | undefined {
   const r = charRect(pos)
-  return r && { left: r.left + window.scrollX, top: r.top + window.scrollY, width: r.width, height: r.height }
+  const o = offset(pinned)
+  return r && { left: r.left + o.x, top: r.top + o.y, width: r.width, height: r.height }
 }
 
-/** Page-coordinate boxes of the word under the cursor, snapped to device pixels so the mesh stays sharp. */
-function wordBoxes(pos: Parameters<typeof charRect>[0]): Box[] {
-  return toPage(wordRects(pos))
-}
-
-/** Screen rects to page-coordinate boxes, snapped to device pixels so thin lines stay sharp. */
-function toPage(rects: DOMRect[]): Box[] {
+/** Rects to page-coordinate boxes (or window ones when pinned), snapped to device pixels so thin lines stay sharp. */
+function toPage(rects: DOMRect[], pinned = false): Box[] {
   const dpr = window.devicePixelRatio || 1
   const snap = (v: number) => Math.round(v * dpr) / dpr
+  const o = offset(pinned)
   return rects.map((r) => {
-    const left = snap(r.left + window.scrollX)
-    const top = snap(r.top + window.scrollY)
-    return { left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top }
+    const left = snap(r.left + o.x)
+    const top = snap(r.top + o.y)
+    return { left, top, width: snap(r.right + o.x) - left, height: snap(r.bottom + o.y) - top }
   })
 }
 
@@ -65,6 +71,8 @@ export function NvimCursor() {
   const [moving, setMoving] = useState(false)
   const [word, setWord] = useState<Box[]>([])
   const [hints, setHints] = useState<Box[]>([])
+  const [pinned, setPinned] = useState(false)
+  const pinnedRef = useRef(false)
   const [objectBox, setObjectBox] = useState<Box | null>(null)
   const current = useRef<Point[] | null>(null)
   const frame = useRef(0)
@@ -162,7 +170,7 @@ export function NvimCursor() {
       if (want) want.from = cursorStore.get().pos
       // keep it on screen, below the sticky header, like an editor scrolling with the cursor
       const r = charRect(next)
-      if (!r) return
+      if (!r || inHeader(next)) return // the header never scrolls away
       const top = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + SCROLL_MARGIN
       const bottom = window.innerHeight - SCROLL_MARGIN
       if (r.top < top) window.scrollBy(0, r.top - top)
@@ -201,10 +209,19 @@ export function NvimCursor() {
         if (pos) cursorStore.dispatch({ type: 'relocate', pos })
         return
       }
-      const box = targetBox(pos)
+      const pin = inHeader(pos)
+      if (pin !== pinnedRef.current) {
+        // switching between page and window coordinates: carry the drawn block across so the glide starts where it is
+        const sign = pin ? -1 : 1
+        current.current = current.current?.map((p) => ({ x: p.x + sign * window.scrollX, y: p.y + sign * window.scrollY })) ?? null
+        pinnedRef.current = pin
+        lastBox.current = ''
+        setPinned(pin)
+      }
+      const box = targetBox(pos, pin)
       if (!box) return
-      const words = wordBoxes(pos)
-      const starts = toPage(lineWordStarts(pos))
+      const words = toPage(wordRects(pos), pin)
+      const starts = toPage(lineWordStarts(pos), pin)
       const wordKey = JSON.stringify([words, starts])
       if (wordKey !== lastWord.current) {
         lastWord.current = wordKey
@@ -311,13 +328,13 @@ export function NvimCursor() {
     <>
       {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
       {!state.visual && !state.object && !hidden && word.map((b, i) => (
-        <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
+        <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* the first letter of each word on the cursor's line is underlined, as in the logo */}
       {!state.visual && !state.object && !hidden && hints.map((b, i) => (
-        <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
+        <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
-      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
+      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
       </svg>
       {/* like a locked picture in an office app: a frame with fixed corner marks and a padlock, no

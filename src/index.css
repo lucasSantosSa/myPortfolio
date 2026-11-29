@@ -165,8 +165,14 @@
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent);
 }
-.ls-cursor::before {
-  content: '\200b';
+.ls-cursor,
+.ls-gap {
+  white-space: pre;
+}
+/* the gap before the name: one more space cell */
+.ls-gap {
+  display: inline-block;
+  width: round(nearest, 1ch, 1px);
 }
 /* ---------- site-wide Neovim cursor (src/cursor) ---------- */
 /* Once the cursor is live it leaves the logo, taking its cursorline and word matches with it */

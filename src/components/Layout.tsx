@@ -124,7 +124,7 @@ export function Layout() {
           <Link
             to="/"
             viewTransition
-            className="ls-brand flex items-baseline gap-2.5"
+            className="ls-brand flex items-baseline"
             aria-label={`${site.name}, home`}
             // home also puts the site-wide cursor back in the logo, in its starting state
             onClick={() => {
@@ -137,9 +137,15 @@ export function Layout() {
               <span className="ls-word">
                 LS
               </span>
-              <span className="ls-cursor" />
+              {/* the cursor cell and the gap after it are real spaces, so the cursor steps through them */}
+              <span className="ls-cursor" data-nvim-text>
+                {' '}
+              </span>
+              <span className="ls-gap" data-nvim-text>
+                {' '}
+              </span>
             </span>
-            <span className="ml-1 hidden font-semibold sm:inline">
+            <span className="hidden font-semibold sm:inline">
               <NameWithMatches name={site.name} />
             </span>
           </Link>
