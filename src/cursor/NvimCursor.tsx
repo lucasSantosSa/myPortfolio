@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
-import { charAt, charRect, firstCharIn, selectionHead, wordRects } from './dom'
+import { charAt, charRect, firstCharIn, objectAt, selectionHead, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { cursorStore } from './state'
 
@@ -10,6 +10,9 @@ import { cursorStore } from './state'
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]'
 /** Editors keep the cursor solid while it moves and start blinking again after this pause. */
 const BLINK_RESUME_MS = 530
+
+/** The sizing handles: four corners and four edge midpoints */
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
 
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
 
@@ -44,6 +47,7 @@ export function NvimCursor() {
   const [hidden, setHidden] = useState(false)
   const [moving, setMoving] = useState(false)
   const [word, setWord] = useState<Box[]>([])
+  const [objectBox, setObjectBox] = useState<Box | null>(null)
   const current = useRef<Point[] | null>(null)
   const frame = useRef(0)
   const blinkTimer = useRef(0)
@@ -62,9 +66,19 @@ export function NvimCursor() {
       if ((e.target as Element | null)?.closest?.(INTERACTIVE)) return
       // let the browser settle the selection first: a double-click is a selection, not a click
       requestAnimationFrame(() => {
-        if (!document.getSelection()?.isCollapsed) return
+        const sel = document.getSelection()
         const pos = charAt(e.clientX, e.clientY)
-        if (pos) cursorStore.dispatch({ type: 'click', pos })
+        const object = pos ? undefined : objectAt(e.target)
+        if (object) {
+          // a picture, chart or video is selected whole; clicking one leaves the old text
+          // selection in place in Chrome, so drop it, as a word processor would
+          sel?.removeAllRanges()
+          return cursorStore.dispatch({ type: 'object', el: object })
+        }
+        if (!sel?.isCollapsed) return
+        if (pos) return cursorStore.dispatch({ type: 'click', pos })
+        // empty space lets go of a selected object
+        cursorStore.dispatch({ type: 'object' })
       })
     }
     const onSelection = () => {
@@ -157,6 +171,26 @@ export function NvimCursor() {
     }
   }, [enabled, state.mode, state.pos, pathname])
 
+  // --- a selected object gets a frame with handles, kept on it as the page reflows -----------
+  useLayoutEffect(() => {
+    const el = state.object
+    if (!enabled || !el) return setObjectBox(null)
+    const measure = () => {
+      if (!el.isConnected) return cursorStore.dispatch({ type: 'object' })
+      const dpr = window.devicePixelRatio || 1
+      const snap = (v: number) => Math.round(v * dpr) / dpr
+      const r = el.getBoundingClientRect()
+      const left = snap(r.left + window.scrollX)
+      const top = snap(r.top + window.scrollY)
+      setObjectBox({ left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.body)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [enabled, state.object, pathname])
+
   useEffect(() => () => {
     cancelAnimationFrame(frame.current)
     window.clearTimeout(blinkTimer.current)
@@ -181,13 +215,22 @@ export function NvimCursor() {
   if (!enabled || state.mode !== 'live' || !points) return null
   return createPortal(
     <>
-      {/* the word highlight steps aside while text is selected, so the selection reads on its own */}
-      {!state.visual && !hidden && word.map((b, i) => (
+      {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
+      {!state.visual && !state.object && !hidden && word.map((b, i) => (
         <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
-      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden ? 0 : 1 }} data-nvim-skip>
+      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
       </svg>
+      {/* like a picture selected in a word processor: a frame, eight sizing handles and a rotate handle */}
+      {objectBox && (
+        <div className="nvim-object" aria-hidden data-nvim-skip style={{ left: objectBox.left, top: objectBox.top, width: objectBox.width, height: objectBox.height }}>
+          <span className="nvim-rotate" />
+          {HANDLES.map((h) => (
+            <span key={h} className={`nvim-handle nvim-handle-${h}`} />
+          ))}
+        </div>
+      )}
     </>,
     document.body,
   )

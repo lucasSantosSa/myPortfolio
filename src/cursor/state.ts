@@ -4,7 +4,8 @@
  *
  * - `start`: the cursor blinks in the logo. Clicks do not move it.
  * - `live`: unlocked by the first text selection. A click puts the block on a character,
- *   and a selection puts it on the selection's moving end, like visual mode.
+ *   and a selection puts it on the selection's moving end, like visual mode. A click on a
+ *   non-text object (a photo, a chart) selects the whole object, as a word processor does.
  */
 
 /** A spot in the page's text: a character inside a text node. */
@@ -22,6 +23,8 @@ export interface CursorState {
   pos?: CursorPos
   /** True while text is selected, to draw the visual-mode look */
   visual: boolean
+  /** A non-text element selected as a whole (image, chart, video); the text cursor hides meanwhile */
+  object?: Element
 }
 
 export type CursorEvent =
@@ -31,6 +34,8 @@ export type CursorEvent =
   | { type: 'select'; pos?: CursorPos; collapsed: boolean }
   /** The page's text changed (e.g. a route change) and the current spot is gone */
   | { type: 'relocate'; pos?: CursorPos }
+  /** A click on a non-text element selects it; no element (a click on empty space) deselects */
+  | { type: 'object'; el?: Element }
 
 export const initialCursor: CursorState = { mode: 'start', visual: false }
 
@@ -39,14 +44,17 @@ export function cursorReducer(state: CursorState, event: CursorEvent): CursorSta
     case 'click':
       // a single click is not enough to leave the starting state
       if (state.mode === 'start') return state
-      return { ...state, pos: event.pos, visual: false }
+      return { ...state, pos: event.pos, visual: false, object: undefined }
     case 'select':
       if (event.collapsed || !event.pos) return state.visual ? { ...state, visual: false } : state
       // the first real selection unlocks the cursor
       return { mode: 'live', pos: event.pos, visual: true }
     case 'relocate':
       if (state.mode === 'start') return state
-      return { ...state, pos: event.pos, visual: false }
+      return { ...state, pos: event.pos, visual: false, object: undefined }
+    case 'object':
+      if (state.mode === 'start' || state.object === event.el) return state
+      return { ...state, object: event.el, visual: false }
   }
 }
 

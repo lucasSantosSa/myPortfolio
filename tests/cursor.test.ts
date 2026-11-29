@@ -76,3 +76,19 @@ describe('wordAround', () => {
     expect(wordAround('word', 0)).toEqual({ start: 0, end: 4 })
   })
 })
+
+describe('object selection', () => {
+  const img = () => document.createElement('img')
+  const live = cursorReducer(initialCursor, { type: 'select', collapsed: false, pos: pos(1) })
+  it('ignores objects in the starting state', () => {
+    expect(cursorReducer(initialCursor, { type: 'object', el: img() })).toBe(initialCursor)
+  })
+  it('selects an object, and a text click or empty click lets it go', () => {
+    const el = img()
+    const picked = cursorReducer(live, { type: 'object', el })
+    expect(picked.object).toBe(el)
+    expect(picked.visual).toBe(false)
+    expect(cursorReducer(picked, { type: 'click', pos: pos(3) }).object).toBeUndefined()
+    expect(cursorReducer(picked, { type: 'object' }).object).toBeUndefined()
+  })
+})

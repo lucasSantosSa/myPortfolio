@@ -109,3 +109,15 @@ export function wordRects(pos: CursorPos): DOMRect[] {
   range.setEnd(node, end)
   return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
 }
+
+/** Non-text elements a click selects whole, like a picture in a word processor. */
+const OBJECT = 'img, svg, video, canvas, picture, iframe, [role="img"]'
+
+/** The non-text object under a click, if any (the outermost svg, never the cursor's own drawing). */
+export function objectAt(target: EventTarget | null): Element | undefined {
+  let el = target instanceof Element ? target.closest(OBJECT) : null
+  if (!el || el.closest('[data-nvim-skip]')) return undefined
+  // a <picture> or nested svg: select the outer object, which is what the reader sees
+  for (let up = el.parentElement?.closest(OBJECT); up; up = up.parentElement?.closest(OBJECT)) el = up
+  return el
+}
