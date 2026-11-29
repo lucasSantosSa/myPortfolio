@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
-import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead, stepChar, stepLine, stepWord, wordRects } from './dom'
+import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead, stepChar, stepHeading, stepLine, stepWord, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { cursorStore } from './state'
 
@@ -144,9 +144,8 @@ export function NvimCursor() {
       if (e.key === 'Enter') return follow(e)
       const motion = ARROWS[e.key]
       if (!motion || e.metaKey || e.shiftKey || e.defaultPrevented) return
-      // Ctrl (Option on a Mac) + left/right jumps by word; with up/down the browser keeps them
+      // Ctrl (Option on a Mac): left/right jump by word, up/down jump between section titles
       const byWord = e.ctrlKey || e.altKey
-      if (byWord && motion[0] === 'line') return
       // typing in a form field, or a key meant for a focused control, keeps its usual meaning
       const focus = document.activeElement
       if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
@@ -157,6 +156,9 @@ export function NvimCursor() {
       if (axis === 'char') {
         want = null
         next = byWord ? stepWord(s.pos, dir) : stepChar(s.pos, dir)
+      } else if (byWord) {
+        want = null
+        next = stepHeading(s.pos, dir)
       } else {
         const r = charRect(s.pos)
         if (!r) return
@@ -173,8 +175,11 @@ export function NvimCursor() {
       if (!r || inHeader(next)) return // the header never scrolls away
       const top = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + SCROLL_MARGIN
       const bottom = window.innerHeight - SCROLL_MARGIN
-      if (r.top < top) window.scrollBy(0, r.top - top)
-      else if (r.bottom > bottom) window.scrollBy(0, r.bottom - bottom)
+      // instant, not the site's smooth scrolling, so the block and the page move together.
+      // A section jump brings its title up under the header, like Vim's zt.
+      if (byWord && axis === 'line') window.scrollBy({ top: r.top - top, behavior: 'instant' })
+      else if (r.top < top) window.scrollBy({ top: r.top - top, behavior: 'instant' })
+      else if (r.bottom > bottom) window.scrollBy({ top: r.bottom - bottom, behavior: 'instant' })
     }
     // Enter on a link's text follows it, like a click (Ctrl/Cmd/Shift keep their usual new-tab meanings)
     const follow = (e: KeyboardEvent) => {

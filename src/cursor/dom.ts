@@ -233,3 +233,21 @@ export function lineWordStarts(pos: CursorPos): DOMRect[] {
     .filter((c, i) => !isSpace(ch(c)) && (i === 0 || isSpace(ch(line[i - 1])) || line[i - 1].rect.right < c.rect.left - 2))
     .map((c) => c.rect)
 }
+
+/** -1, 0 or 1 as `a` comes before, at or after `b` in page order. */
+function comparePos(a: CursorPos, b: CursorPos): number {
+  if (a.node === b.node) return Math.sign(a.offset - b.offset)
+  return a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+}
+
+/**
+ * Ctrl+up / down: jump to the previous or next section title (the page's h1 and h2s), landing
+ * on its first letter, like jumping between sections ([[ / ]]) in an editor.
+ */
+export function stepHeading(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
+  const starts = [...document.querySelectorAll('#main h1, #main h2')]
+    .map((h) => firstCharIn(h))
+    .filter((p): p is CursorPos => !!p)
+  if (dir === 1) return starts.find((p) => comparePos(p, pos) > 0)
+  return starts.reverse().find((p) => comparePos(p, pos) < 0)
+}
