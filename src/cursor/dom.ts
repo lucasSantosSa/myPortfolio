@@ -119,5 +119,6 @@ export function objectAt(target: EventTarget | null): Element | undefined {
   if (!el || el.closest('[data-nvim-skip]')) return undefined
   // a <picture> or nested svg: select the outer object, which is what the reader sees
   for (let up = el.parentElement?.closest(OBJECT); up; up = up.parentElement?.closest(OBJECT)) el = up
-  return el
+  // an object inside a card (marked data-nvim-card) selects the whole card, like a table holding a picture
+  return el.closest('[data-nvim-card]') ?? el
 }

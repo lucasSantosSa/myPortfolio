@@ -83,7 +83,7 @@ function Hero() {
       </div>
 
       <figure className="mx-auto w-full max-w-sm lg:mx-0 lg:max-w-none">
-        <div className="border border-ink">
+        <div className="border border-ink" data-nvim-card>
           <img
             src={asset('/media/profile/me-960.webp')}
             srcSet={`${asset('/media/profile/me-480.webp')} 480w, ${asset('/media/profile/me-960.webp')} 960w`}
