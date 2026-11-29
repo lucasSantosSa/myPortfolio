@@ -13,7 +13,14 @@ import path from 'node:path'
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const sh = (cmd, opts = {}) => execSync(cmd, { cwd: root, stdio: 'inherit', ...opts })
 const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8' }).trim()
-const repo = remote.replace(/\.git$/, '').split(/[/:]/).pop()
+// GitHub Pages paths are case-sensitive and serve /myPortfolio/. Don't derive this from the remote:
+// a clone whose remote URL says "myportfolio" built /myportfolio/ and the live site went blank.
+const repo = 'myPortfolio'
+const remoteRepo = remote.replace(/\.git$/, '').split(/[/:]/).pop()
+if (remoteRepo.toLowerCase() !== repo.toLowerCase()) {
+  console.error(`origin points at "${remoteRepo}", not ${repo}. Refusing to deploy.`)
+  process.exit(1)
+}
 
 console.log(`Building for /${repo}/ …`)
 sh('node scripts/ensure-deps.mjs')
