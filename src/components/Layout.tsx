@@ -50,6 +50,39 @@ function usePixelSnap<T extends HTMLElement>() {
   return ref
 }
 
+/** Marks <html> while the window is unfocused, so the logo cursor goes hollow like a terminal's. */
+function useWindowFocusClass() {
+  useEffect(() => {
+    const root = document.documentElement
+    const update = () => root.classList.toggle('ls-unfocused', !document.hasFocus())
+    update()
+    window.addEventListener('focus', update)
+    window.addEventListener('blur', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.removeEventListener('focus', update)
+      window.removeEventListener('blur', update)
+      document.removeEventListener('visibilitychange', update)
+      root.classList.remove('ls-unfocused')
+    }
+  }, [])
+}
+
+/** "Lucas Santos" with each initial marked as another match of the highlighted "LS". */
+function NameWithMatches({ name }: { name: string }) {
+  return (
+    <>
+      {name.split(' ').map((word, i) => (
+        <span key={word}>
+          {i > 0 && ' '}
+          <span className="ls-match">{word[0]}</span>
+          {word.slice(1)}
+        </span>
+      ))}
+    </>
+  )
+}
+
 const links = [
   { to: '/', label: 'Home', end: true },
   { to: '/experience', label: 'Experience' },
@@ -59,6 +92,7 @@ const links = [
 
 export function Layout() {
   const meshRef = usePixelSnap<HTMLSpanElement>()
+  useWindowFocusClass()
   const { pathname, hash } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -92,7 +126,9 @@ export function Layout() {
               </span>
               <span className="ls-cursor" />
             </span>
-            <span className="ml-1 hidden font-semibold sm:inline">{site.name}</span>
+            <span className="ml-1 hidden font-semibold sm:inline">
+              <NameWithMatches name={site.name} />
+            </span>
           </Link>
 
           <nav aria-label="Main" className="ml-auto hidden items-center gap-7 md:flex">
