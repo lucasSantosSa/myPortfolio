@@ -243,7 +243,10 @@
 /* The selected object itself takes the selection tint as its background, like a selected table
    cell with a picture in it: it shows through transparent areas, so a cut-out photo reads as a card */
 [data-nvim-selected] {
+  --nvim-object-pad: 8px;
   background-color: rgb(var(--glow-a) / 0.28);
+  /* the tint carries on past the object's edge up to the frame, as a margin around the selection */
+  box-shadow: 0 0 0 var(--nvim-object-pad) rgb(var(--glow-a) / 0.28);
 }
 /* Visual mode: a flat accent tint, clearly apart from the grey dot mesh of the word highlight */
 .nvim-live ::selection {

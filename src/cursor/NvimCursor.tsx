@@ -11,6 +11,9 @@ const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="
 /** Editors keep the cursor solid while it moves and start blinking again after this pause. */
 const BLINK_RESUME_MS = 530
 
+/** Gap between a selected object and its frame; matches --nvim-object-pad in index.css */
+const OBJECT_PAD = 8
+
 /** Corner marks of a locked object: plain squares, not round sizing handles, so nothing invites a drag */
 const CORNERS = ['nw', 'ne', 'se', 'sw'] as const
 
@@ -191,9 +194,10 @@ export function NvimCursor() {
       const dpr = window.devicePixelRatio || 1
       const snap = (v: number) => Math.round(v * dpr) / dpr
       const r = el.getBoundingClientRect()
-      const left = snap(r.left + window.scrollX)
-      const top = snap(r.top + window.scrollY)
-      setObjectBox({ left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top })
+      // the frame stands off the object by a margin, as a word processor's selection does
+      const left = snap(r.left + window.scrollX - OBJECT_PAD)
+      const top = snap(r.top + window.scrollY - OBJECT_PAD)
+      setObjectBox({ left, top, width: snap(r.right + window.scrollX + OBJECT_PAD) - left, height: snap(r.bottom + window.scrollY + OBJECT_PAD) - top })
     }
     measure()
     // the selection tint fills the object's own background, so a cut-out photo sits on it like a card
