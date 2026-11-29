@@ -36,6 +36,8 @@ export type CursorEvent =
   | { type: 'relocate'; pos?: CursorPos }
   /** A click on a non-text element selects it; no element (a click on empty space) deselects */
   | { type: 'object'; el?: Element }
+  /** A keyboard motion (arrow keys) put the cursor on a new character */
+  | { type: 'move'; pos: CursorPos }
   /** Back to the starting state, parked in the logo (the logo link does this) */
   | { type: 'reset' }
 
@@ -44,7 +46,8 @@ export const initialCursor: CursorState = { mode: 'start', visual: false }
 export function cursorReducer(state: CursorState, event: CursorEvent): CursorState {
   switch (event.type) {
     case 'click':
-      // a single click is not enough to leave the starting state
+    case 'move':
+      // a single click (or a key) is not enough to leave the starting state
       if (state.mode === 'start') return state
       return { ...state, pos: event.pos, visual: false, object: undefined }
     case 'select':

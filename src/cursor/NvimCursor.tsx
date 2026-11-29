@@ -2,12 +2,21 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
-import { charAt, charRect, firstCharIn, objectAt, selectionHead, wordRects } from './dom'
+import { charAt, charRect, firstCharIn, objectAt, selectionHead, stepChar, stepLine, stepWord, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { cursorStore } from './state'
 
 /** Clicks on these act normally and never move the cursor. */
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]'
+/** Keys that move the cursor: [axis, direction] */
+const ARROWS: Record<string, ['char' | 'line', 1 | -1]> = {
+  ArrowLeft: ['char', -1],
+  ArrowRight: ['char', 1],
+  ArrowUp: ['line', -1],
+  ArrowDown: ['line', 1],
+}
+/** Space kept between the cursor and the window's edges (and the sticky header) when scrolling to it */
+const SCROLL_MARGIN = 48
 /** Editors keep the cursor solid while it moves and start blinking again after this pause. */
 const BLINK_RESUME_MS = 530
 
@@ -110,6 +119,50 @@ export function NvimCursor() {
     setPoints(null)
     setWord([])
   }, [state.mode])
+
+  // --- keyboard: arrow keys move the cursor a character or a line ---------------------------
+  useEffect(() => {
+    if (!enabled || state.mode !== 'live') return
+    // the column the cursor wants on up/down, kept across short lines as Vim does
+    let want: { x: number; from: unknown } | null = null
+    const onKey = (e: KeyboardEvent) => {
+      const motion = ARROWS[e.key]
+      if (!motion || e.metaKey || e.shiftKey || e.defaultPrevented) return
+      // Ctrl (Option on a Mac) + left/right jumps by word; with up/down the browser keeps them
+      const byWord = e.ctrlKey || e.altKey
+      if (byWord && motion[0] === 'line') return
+      // typing in a form field, or a key meant for a focused control, keeps its usual meaning
+      const focus = document.activeElement
+      if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
+      const s = cursorStore.get()
+      if (!s.pos) return
+      const [axis, dir] = motion
+      let next
+      if (axis === 'char') {
+        want = null
+        next = byWord ? stepWord(s.pos, dir) : stepChar(s.pos, dir)
+      } else {
+        const r = charRect(s.pos)
+        if (!r) return
+        if (!want || want.from !== s.pos) want = { x: (r.left + r.right) / 2, from: null }
+        next = stepLine(s.pos, dir, want.x)
+      }
+      e.preventDefault() // the arrows move the cursor, not the page
+      if (!next) return
+      document.getSelection()?.removeAllRanges()
+      cursorStore.dispatch({ type: 'move', pos: next })
+      if (want) want.from = cursorStore.get().pos
+      // keep it on screen, below the sticky header, like an editor scrolling with the cursor
+      const r = charRect(next)
+      if (!r) return
+      const top = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + SCROLL_MARGIN
+      const bottom = window.innerHeight - SCROLL_MARGIN
+      if (r.top < top) window.scrollBy(0, r.top - top)
+      else if (r.bottom > bottom) window.scrollBy(0, r.bottom - bottom)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [enabled, state.mode])
 
   // --- the logo's own cursor hides once this one is live -----------------------------------
   useEffect(() => {

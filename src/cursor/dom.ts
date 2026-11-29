@@ -122,3 +122,89 @@ export function objectAt(target: EventTarget | null): Element | undefined {
   // an object inside a card (marked data-nvim-card) selects the whole card, like a table holding a picture
   return el.closest('[data-nvim-card]') ?? el
 }
+
+// --- keyboard motions -----------------------------------------------------------------------
+
+/** Every visible character from `pos` onwards (not including it), forward or backward in page order. */
+function* charsFrom(pos: CursorPos, dir: 1 | -1): Generator<{ pos: CursorPos; rect: DOMRect }> {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (usable(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+  })
+  walker.currentNode = pos.node
+  let node: Text | null = pos.node
+  let offset = pos.offset + dir
+  while (node) {
+    for (; offset >= 0 && offset < node.data.length; offset += dir) {
+      const p = { node, offset }
+      const rect = charRect(p)
+      if (rect) yield { pos: p, rect }
+    }
+    node = (dir === 1 ? walker.nextNode() : walker.previousNode()) as Text | null
+    if (node) offset = dir === 1 ? 0 : node.data.length - 1
+  }
+}
+
+/** One character left or right (h / l), carrying on to the next or previous line at the ends. */
+export function stepChar(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
+  for (const c of charsFrom(pos, dir)) return c.pos
+  return undefined
+}
+
+/**
+ * One line up or down (k / j), landing on the character nearest the column `x` (screen
+ * coordinates) the cursor wants to be in, like Vim's remembered column.
+ */
+export function stepLine(pos: CursorPos, dir: 1 | -1, x: number): CursorPos | undefined {
+  const here = charRect(pos)
+  if (!here) return undefined
+  let line: { top: number; bottom: number } | undefined
+  let best: { pos: CursorPos; dist: number } | undefined
+  for (const { pos: p, rect } of charsFrom(pos, dir)) {
+    const mid = (rect.top + rect.bottom) / 2
+    if (!line) {
+      // skip the rest of the current line, and anything beside it in another column
+      const past = dir === 1 ? rect.top >= here.bottom - 1 : rect.bottom <= here.top + 1
+      if (!past) continue
+      line = { top: rect.top, bottom: rect.bottom }
+    } else if (mid < line.top || mid > line.bottom) {
+      break // left the target line
+    }
+    const dist = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0
+    if (!best || dist < best.dist) best = { pos: p, dist }
+  }
+  return best?.pos
+}
+
+const onSameLine = (a: DOMRect, b: DOMRect) => {
+  const mid = (a.top + a.bottom) / 2
+  return mid >= b.top && mid <= b.bottom
+}
+
+/**
+ * Ctrl+left / right: jump a whole word or run of spaces (the same units the word highlight
+ * shows). Right lands on the start of the next one; left on the start of the current one, or of
+ * the one before when already there. A line break also ends a word.
+ */
+export function stepWord(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
+  let rect = charRect(pos)
+  if (!rect) return undefined
+  let space = isSpace(pos.node.data[pos.offset])
+  if (dir === 1) {
+    for (const c of charsFrom(pos, 1)) {
+      if (isSpace(c.pos.node.data[c.pos.offset]) !== space || !onSameLine(c.rect, rect)) return c.pos
+      rect = c.rect
+    }
+    return undefined
+  }
+  let start = pos
+  for (const c of charsFrom(pos, -1)) {
+    const joined = isSpace(c.pos.node.data[c.pos.offset]) === space && onSameLine(c.rect, rect)
+    if (!joined) {
+      if (start !== pos) return start
+      space = isSpace(c.pos.node.data[c.pos.offset])
+    }
+    start = c.pos
+    rect = c.rect
+  }
+  return start !== pos ? start : undefined
+}
