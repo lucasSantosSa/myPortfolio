@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { boxCorners, planSmear, smearAt } from '../src/cursor/smear'
+import { wordAround } from '../src/cursor/dom'
 import { createCursorStore, cursorReducer, initialCursor, type CursorPos } from '../src/cursor/state'
 
 const pos = (offset: number): CursorPos => ({ node: document.createTextNode('hello world'), offset })
@@ -61,5 +62,17 @@ describe('Neovide-style smear', () => {
     const end = smearAt(plan, 1000)
     expect(end.done).toBe(true)
     expect(end.points).toEqual(boxCorners(b))
+  })
+})
+
+describe('wordAround', () => {
+  it('spans the word the cursor is on', () => {
+    expect(wordAround('hello brave world', 8)).toEqual({ start: 6, end: 11 })
+  })
+  it('spans the whole run of spaces when on a space', () => {
+    expect(wordAround('a   b', 2)).toEqual({ start: 1, end: 4 })
+  })
+  it('stops at the ends of the text', () => {
+    expect(wordAround('word', 0)).toEqual({ start: 0, end: 4 })
   })
 })

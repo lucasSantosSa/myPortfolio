@@ -118,7 +118,7 @@ export function Layout() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 overflow-x-clip border-b border-line bg-bg">
+      <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
           <Link to="/" viewTransition className="ls-brand flex items-baseline gap-2.5" aria-label={`${site.name}, home`}>
             <span ref={meshRef} className="ls-prompt" aria-hidden>

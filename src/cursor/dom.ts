@@ -83,3 +83,29 @@ export function firstCharIn(root: Element | null): CursorPos | undefined {
   }
   return undefined
 }
+
+const isSpace = (c: string | undefined) => c !== undefined && /\s/.test(c)
+
+/**
+ * The word the cursor is on, as character offsets in its text node. Words are separated by
+ * spaces, so on a space it is the whole run of spaces instead.
+ */
+export function wordAround(text: string, offset: number): { start: number; end: number } {
+  const space = isSpace(text[offset])
+  let start = offset
+  let end = offset + 1
+  while (start > 0 && isSpace(text[start - 1]) === space) start--
+  while (end < text.length && isSpace(text[end]) === space) end++
+  return { start, end }
+}
+
+/** Screen boxes of the word the cursor is on, one per line it covers. */
+export function wordRects(pos: CursorPos): DOMRect[] {
+  const { node, offset } = pos
+  if (!node.isConnected || offset < 0 || offset >= node.data.length) return []
+  const { start, end } = wordAround(node.data, offset)
+  const range = document.createRange()
+  range.setStart(node, start)
+  range.setEnd(node, end)
+  return [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+}

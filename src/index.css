@@ -128,17 +128,11 @@
   line-height: round(up, 1.44em, 2px);
   letter-spacing: 0;
 }
-/* Cursorline: the band an editor draws across the whole line the cursor is on, from edge to
-   edge, behind the text. Not a selection: it marks the line, not the characters. The prompt is
-   snapped to whole pixels, so the mesh points stay sharp. */
-.ls-prompt {
-  position: relative;
-}
-.ls-prompt::before {
-  content: '';
-  position: absolute;
-  inset: 0 -100vw;
-  z-index: -1;
+/* Cursorline: an editor's word highlight (the word or run of spaces the cursor is on or just
+   after), drawn as a dot mesh over a faint tint. It is not a selection: selections are a flat
+   accent tint (below), so the two never look alike. Shared by the logo and the live cursor. */
+.ls-word,
+.nvim-word {
   background:
     conic-gradient(
       color-mix(in srgb, var(--fg) 20%, transparent) 0 25%,
@@ -179,8 +173,14 @@
 .nvim-live .ls-cursor {
   visibility: hidden;
 }
-.nvim-live .ls-prompt::before {
-  content: none;
+.nvim-live .ls-word {
+  background: none;
+}
+/* The live cursor's word highlight, one box per line the word covers */
+.nvim-word {
+  position: absolute;
+  pointer-events: none;
+  z-index: 44;
 }
 .nvim-live .ls-match {
   text-decoration: none;
@@ -207,9 +207,9 @@
   stroke-width: 1;
   animation: none;
 }
-/* Visual mode: selections get Neovim's flat Visual tint instead of the browser blue */
+/* Visual mode: a flat accent tint, clearly apart from the grey dot mesh of the word highlight */
 .nvim-live ::selection {
-  background: color-mix(in srgb, var(--fg) 24%, transparent);
+  background: rgb(var(--glow-a) / 0.28);
   color: inherit;
 }
 .ls-brand:hover .ls-cursor,

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { prefersReducedMotion } from '../components/motion'
-import { charAt, charRect, firstCharIn, selectionHead } from './dom'
+import { charAt, charRect, firstCharIn, selectionHead, wordRects } from './dom'
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { cursorStore } from './state'
 
@@ -19,6 +19,17 @@ function targetBox(pos: Parameters<typeof charRect>[0]): Box | undefined {
   return r && { left: r.left + window.scrollX, top: r.top + window.scrollY, width: r.width, height: r.height }
 }
 
+/** Page-coordinate boxes of the word under the cursor, snapped to device pixels so the mesh stays sharp. */
+function wordBoxes(pos: Parameters<typeof charRect>[0]): Box[] {
+  const dpr = window.devicePixelRatio || 1
+  const snap = (v: number) => Math.round(v * dpr) / dpr
+  return wordRects(pos).map((r) => {
+    const left = snap(r.left + window.scrollX)
+    const top = snap(r.top + window.scrollY)
+    return { left, top, width: snap(r.right + window.scrollX) - left, height: snap(r.bottom + window.scrollY) - top }
+  })
+}
+
 /**
  * Site-wide Neovim-style block cursor. Starts parked in the logo; the first text selection
  * unlocks it, and from then on clicks place it on a character and selections drag it along.
@@ -32,10 +43,12 @@ export function NvimCursor() {
   const [points, setPoints] = useState<Point[] | null>(null)
   const [hidden, setHidden] = useState(false)
   const [moving, setMoving] = useState(false)
+  const [word, setWord] = useState<Box[]>([])
   const current = useRef<Point[] | null>(null)
   const frame = useRef(0)
   const blinkTimer = useRef(0)
   const lastBox = useRef<string>('')
+  const lastWord = useRef<string>('')
 
   // --- input: clicks and selections -------------------------------------------------------
   useEffect(() => {
@@ -90,6 +103,12 @@ export function NvimCursor() {
       }
       const box = targetBox(pos)
       if (!box) return
+      const words = wordBoxes(pos)
+      const wordKey = JSON.stringify(words)
+      if (wordKey !== lastWord.current) {
+        lastWord.current = wordKey
+        setWord(words)
+      }
       const key = `${box.left}|${box.top}|${box.width}|${box.height}`
       if (key === lastBox.current) return
       lastBox.current = key
@@ -161,9 +180,15 @@ export function NvimCursor() {
 
   if (!enabled || state.mode !== 'live' || !points) return null
   return createPortal(
-    <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden ? 0 : 1 }} data-nvim-skip>
-      <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
-    </svg>,
+    <>
+      {/* the word highlight steps aside while text is selected, so the selection reads on its own */}
+      {!state.visual && !hidden && word.map((b, i) => (
+        <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
+      ))}
+      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden ? 0 : 1 }} data-nvim-skip>
+        <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
+      </svg>
+    </>,
     document.body,
   )
 }
