@@ -53,32 +53,32 @@ export function ContactForm() {
 
   return (
     // data-nvim-insert: the site's Vim easter egg can enter Insert mode here, the page's only writable part
-    <form onSubmit={onSubmit} className="card space-y-5 p-6 sm:p-8" noValidate={false} data-nvim-insert>
+    <form onSubmit={onSubmit} className="card space-y-5 !rounded-none p-6 sm:p-8" noValidate={false} data-nvim-insert>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="c-name" className="label">
             Name
           </label>
-          <input id="c-name" name="name" required maxLength={100} autoComplete="name" className="input" />
+          <input id="c-name" name="name" required maxLength={100} autoComplete="name" className="input !rounded-none" />
         </div>
         <div>
           <label htmlFor="c-email" className="label">
             Email
           </label>
-          <input id="c-email" name="email" type="email" required maxLength={200} autoComplete="email" className="input" />
+          <input id="c-email" name="email" type="email" required maxLength={200} autoComplete="email" className="input !rounded-none" />
         </div>
       </div>
       <div>
         <label htmlFor="c-phone" className="label">
           Phone or WhatsApp <span className="font-normal text-muted">(optional)</span>
         </label>
-        <input id="c-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" className="input" />
+        <input id="c-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" className="input !rounded-none" />
       </div>
       <div>
         <label htmlFor="c-message" className="label">
           Message
         </label>
-        <textarea id="c-message" name="message" required minLength={10} maxLength={4000} rows={6} className="input" />
+        <textarea id="c-message" name="message" required minLength={10} maxLength={4000} rows={6} className="input !rounded-none" />
       </div>
       {/* Honeypot: hidden from people, filled in by bots */}
       <div className="hidden" aria-hidden>
