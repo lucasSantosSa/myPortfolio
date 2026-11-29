@@ -1,7 +1,7 @@
 {
   "name": "Lucas Santos",
-  "role": "Fullstack Engineer",
-  "tagline": "Fullstack engineer with 6+ years shipping production software for travel, legal, agriculture and media companies. I work mostly in React, TypeScript, Node and PostgreSQL, and I care about fast, accessible interfaces.",
+  "role": "Senior Full-Stack Engineer",
+  "tagline": "Senior full-stack engineer with 6+ years shipping production software for travel, legal, agriculture and media companies. I work mostly in React, TypeScript, Node and PostgreSQL, and I care about fast, accessible interfaces.",
   "headlineWords": [
     "booking platforms",
     "business systems",
@@ -16,7 +16,7 @@
       "label": "years shipping production web apps"
     },
     {
-      "value": "6",
+      "value": "7",
       "label": "companies across travel, legal, agriculture and media"
     },
     {

@@ -1,15 +1,16 @@
 {
   "slug": "maxima",
   "kind": "work",
-  "title": "Back-office Manager → Junior Fullstack Engineer",
+  "title": "Operations Coordinator → Junior Fullstack Engineer",
   "org": "MAXIMA Service Corporation (MaxServCorp)",
-  "start": "2019-05",
+  "start": "2017-12",
   "end": "2022-06",
-  "summary": "Joined a home-services company (gutter cleaning, power washing, gutter guard installation) in May 2019 to run the back office for its field technicians, then moved into engineering in June 2020, where my software career officially began.",
+  "summary": "Started in late 2017 on the business side of a US home-services company (gutter cleaning, power washing, painting), then moved into engineering in June 2020, where my software career officially began.",
   "highlights": [
-    "Managed the back office for field technicians: scheduling, coordination and support for jobs in the field.",
+    "Coordinated a team of Brazilian field technicians working in the US: schedules, job assignments, and the English-language link to clients.",
     "Ran marketing and cold calling to bring in new customers.",
     "Started the company's first website, and helped recruit a senior developer to lead the main site.",
+    "Built a Telegram bot that connected field technicians to job scheduling in Apple Calendar.",
     "From June 2020, as a junior developer, built and maintained React apps and Express REST APIs on PostgreSQL, including third-party integrations.",
     "Expanded Jest coverage, sped up APIs by optimizing Express middleware and queries, and contributed reusable React components in an Agile team with CI/CD."
   ],

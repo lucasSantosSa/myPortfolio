@@ -1,0 +1,27 @@
+{
+  "slug": "olhar-180",
+  "kind": "work",
+  "title": "Python Developer",
+  "org": "Olhar 180",
+  "contract": true,
+  "start": "2023-01",
+  "end": "2023-04",
+  "summary": "Worked on a news-monitoring web scraper that city governments used to collect relevant coverage from news outlets.",
+  "highlights": [
+    "Worked on the scraper and its Django application in Python.",
+    "The contract ended when the client withdrew from the project."
+  ],
+  "stack": [
+    "Python",
+    "Django",
+    "Web scraping"
+  ],
+  "growth": "My first paid Python and Django work, right before joining BairesDev.",
+  "relatedProjects": [],
+  "theme": {
+    "preset": "editorial",
+    "primary": "#2563eb",
+    "secondary": "#111111",
+    "logos": []
+  }
+}
