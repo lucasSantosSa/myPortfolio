@@ -2,7 +2,7 @@ import type { CursorPos } from './state'
 
 /** Elements whose text the cursor never lands on: controls, form fields and the cursor itself. */
 /** Also screen-reader-only text (the skip link), which has boxes but nothing visible. */
-const SKIP = 'input, textarea, select, button, [contenteditable], [data-nvim-skip], script, style, svg, .sr-only'
+const SKIP = 'input, textarea, select, [contenteditable], [data-nvim-skip], script, style, svg, .sr-only'
 
 function usable(node: Node | null): node is Text {
   if (!node || node.nodeType !== Node.TEXT_NODE) return false
@@ -164,8 +164,9 @@ export function stepLine(pos: CursorPos, dir: 1 | -1, x: number): CursorPos | un
   for (const { pos: p, rect } of charsFrom(pos, dir)) {
     const mid = (rect.top + rect.bottom) / 2
     if (!line) {
-      // skip the rest of the current line, and anything beside it in another column
-      const past = dir === 1 ? rect.top >= here.bottom - 1 : rect.bottom <= here.top + 1
+      // skip the rest of the current line, and anything beside it in another column. Judged by
+      // the middle of each character, since tightly set titles have glyph boxes that overlap.
+      const past = dir === 1 ? mid > here.bottom : mid < here.top
       if (!past) continue
       line = { top: rect.top, bottom: rect.bottom }
     } else if (mid < line.top || mid > line.bottom) {
@@ -176,6 +177,9 @@ export function stepLine(pos: CursorPos, dir: 1 | -1, x: number): CursorPos | un
   }
   return best?.pos
 }
+
+/** A visible gap (layout spacing, like between nav links) between two characters, which splits words as a space does. */
+const gapBetween = (before: DOMRect, after: DOMRect) => Math.abs(after.left - before.right) > 3
 
 const onSameLine = (a: DOMRect, b: DOMRect) => {
   const mid = (a.top + a.bottom) / 2
@@ -193,14 +197,14 @@ export function stepWord(pos: CursorPos, dir: 1 | -1): CursorPos | undefined {
   let space = isSpace(pos.node.data[pos.offset])
   if (dir === 1) {
     for (const c of charsFrom(pos, 1)) {
-      if (isSpace(c.pos.node.data[c.pos.offset]) !== space || !onSameLine(c.rect, rect)) return c.pos
+      if (isSpace(c.pos.node.data[c.pos.offset]) !== space || !onSameLine(c.rect, rect) || gapBetween(rect, c.rect)) return c.pos
       rect = c.rect
     }
     return undefined
   }
   let start = pos
   for (const c of charsFrom(pos, -1)) {
-    const joined = isSpace(c.pos.node.data[c.pos.offset]) === space && onSameLine(c.rect, rect)
+    const joined = isSpace(c.pos.node.data[c.pos.offset]) === space && onSameLine(c.rect, rect) && !gapBetween(c.rect, rect)
     if (!joined) {
       if (start !== pos) return start
       space = isSpace(c.pos.node.data[c.pos.offset])
@@ -230,7 +234,7 @@ export function lineWordStarts(pos: CursorPos): DOMRect[] {
   }
   const ch = (c: { pos: CursorPos }) => c.pos.node.data[c.pos.offset]
   return line
-    .filter((c, i) => !isSpace(ch(c)) && (i === 0 || isSpace(ch(line[i - 1])) || line[i - 1].rect.right < c.rect.left - 2))
+    .filter((c, i) => !isSpace(ch(c)) && (i === 0 || isSpace(ch(line[i - 1])) || gapBetween(line[i - 1].rect, c.rect)))
     .map((c) => c.rect)
 }
 

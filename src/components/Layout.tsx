@@ -76,7 +76,8 @@ function NameWithMatches({ name }: { name: string }) {
     <>
       {name.split(' ').map((word, i) => (
         <span key={word}>
-          {i > 0 && ' '}
+          {/* a real space the site cursor can sit on */}
+          {i > 0 && <span data-nvim-text> </span>}
           <span className="ls-match">{word[0]}</span>
           {word.slice(1)}
         </span>

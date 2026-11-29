@@ -181,13 +181,13 @@ export function NvimCursor() {
       else if (r.top < top) window.scrollBy({ top: r.top - top, behavior: 'instant' })
       else if (r.bottom > bottom) window.scrollBy({ top: r.bottom - bottom, behavior: 'instant' })
     }
-    // Enter on a link's text follows it, like a click (Ctrl/Cmd/Shift keep their usual new-tab meanings)
+    // Enter on a link's or button's text activates it, like a click (Ctrl/Cmd/Shift keep their usual new-tab meanings)
     const follow = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey) return
       const focus = document.activeElement
       if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
       const s = cursorStore.get()
-      const link = s.object ? undefined : s.pos?.node.parentElement?.closest('a[href]')
+      const link = s.object ? undefined : s.pos?.node.parentElement?.closest('a[href], button')
       if (!link) return
       e.preventDefault()
       link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }))
