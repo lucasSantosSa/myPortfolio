@@ -1,0 +1,12 @@
+#!/bin/sh
+# One line of at most 100 characters: type(KINDPROJECT): message or
+# type(KINDPROJECT-NNNN): message, e.g. feat(COREPF): add the thing
+msg=$(grep -v '^#' "$1" | sed -e '/^[[:space:]]*$/d')
+lines=$(printf '%s\n' "$msg" | wc -l)
+len=$(printf '%s' "$msg" | wc -m)
+pattern='^(feat|fix|chore)\((CORE|DEVOPS|INFRA)[A-Z]+(-[0-9]{4})?\): .+$'
+fail() { echo "commit-msg: $1" >&2; echo "  got: $msg" >&2; exit 1; }
+[ "$lines" -le 1 ] || fail "use one line only (no body)"
+[ "$len" -le 100 ] || fail "message is $len characters; the limit is 100"
+printf '%s' "$msg" | grep -Eq "$pattern" ||
+  fail "use type(KINDPROJECT): message, e.g. feat(COREPF): add the thing"

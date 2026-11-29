@@ -1,0 +1,36 @@
+name: Ticket
+description: One piece of work that won't be done right away.
+title: 'type(KINDPF-number): message'
+body:
+  - type: markdown
+    attributes:
+      value: |
+        After creating, put this issue's number in the title, zero-padded to 4 digits:
+        issue #7 becomes `fix(COREPF-0007): message`. Type is feat, fix or chore; kind is
+        CORE, DEVOPS or INFRA.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: The outcome once this is done.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happens today, or what is missing and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Testable conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: manual-testing
+    attributes:
+      label: Manual testing
+      description: Steps to check it by hand. The pull request copies them.
