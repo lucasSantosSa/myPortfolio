@@ -28,7 +28,7 @@ function ThemeToggle() {
 }
 
 /**
- * Nudges the logo's mesh box onto whole device pixels. Text layout puts it at fractional
+ * Nudges the logo line (and its cursorline mesh) onto whole device pixels. Text layout puts it at fractional
  * positions, which would blur its 1px points.
  */
 function usePixelSnap<T extends HTMLElement>() {
@@ -118,12 +118,12 @@ export function Layout() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-bg">
+      <header className="sticky top-0 z-40 overflow-x-clip border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
           <Link to="/" viewTransition className="ls-brand flex items-baseline gap-2.5" aria-label={`${site.name}, home`}>
-            <span className="ls-prompt" aria-hidden>
+            <span ref={meshRef} className="ls-prompt" aria-hidden>
               <span className="mr-1 font-normal text-muted">~/</span>
-              <span ref={meshRef} className="ls-word">
+              <span className="ls-word">
                 LS
               </span>
               <span className="ls-cursor" />

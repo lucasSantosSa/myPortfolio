@@ -120,15 +120,25 @@
 }
 /* The logo is drawn like a terminal: every character, the highlight and the cursor are whole
    character cells (1ch wide, one line tall), with no padding between them. */
-/* Word under the cursor, highlighted with a fine mesh of points over a see-through square, like
-   vim-illuminate / cursorword. The points are whole 1px squares in a staggered 2px grid, and the
-   box is snapped to whole pixels, so every point is sharp and none are cut off. */
+/* The two characters before the cursor, each one cell wide */
 .ls-word {
   display: inline-block;
   width: round(nearest, 2ch, 1px);
   height: round(up, 1.44em, 2px);
   line-height: round(up, 1.44em, 2px);
   letter-spacing: 0;
+}
+/* Cursorline: the band an editor draws across the whole line the cursor is on, from edge to
+   edge, behind the text. Not a selection: it marks the line, not the characters. The prompt is
+   snapped to whole pixels, so the mesh points stay sharp. */
+.ls-prompt {
+  position: relative;
+}
+.ls-prompt::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
   background:
     conic-gradient(
       color-mix(in srgb, var(--fg) 20%, transparent) 0 25%,
@@ -165,9 +175,15 @@
   content: '\200b';
 }
 /* ---------- site-wide Neovim cursor (src/cursor) ---------- */
-/* Once the cursor is live it leaves the logo */
+/* Once the cursor is live it leaves the logo, taking its cursorline and word matches with it */
 .nvim-live .ls-cursor {
   visibility: hidden;
+}
+.nvim-live .ls-prompt::before {
+  content: none;
+}
+.nvim-live .ls-match {
+  text-decoration: none;
 }
 /* An inverting block, like reverse video: white + difference flips whatever is underneath */
 .nvim-cursor {
