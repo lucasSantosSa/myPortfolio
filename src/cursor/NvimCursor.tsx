@@ -120,12 +120,13 @@ export function NvimCursor() {
     setWord([])
   }, [state.mode])
 
-  // --- keyboard: arrow keys move the cursor a character or a line ---------------------------
+  // --- keyboard: arrows move the cursor a character or a line, Enter follows a link ---------------------------
   useEffect(() => {
     if (!enabled || state.mode !== 'live') return
     // the column the cursor wants on up/down, kept across short lines as Vim does
     let want: { x: number; from: unknown } | null = null
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') return follow(e)
       const motion = ARROWS[e.key]
       if (!motion || e.metaKey || e.shiftKey || e.defaultPrevented) return
       // Ctrl (Option on a Mac) + left/right jumps by word; with up/down the browser keeps them
@@ -159,6 +160,17 @@ export function NvimCursor() {
       const bottom = window.innerHeight - SCROLL_MARGIN
       if (r.top < top) window.scrollBy(0, r.top - top)
       else if (r.bottom > bottom) window.scrollBy(0, r.bottom - bottom)
+    }
+    // Enter on a link's text follows it, like a click (Ctrl/Cmd/Shift keep their usual new-tab meanings)
+    const follow = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey) return
+      const focus = document.activeElement
+      if (focus && focus !== document.body && focus.closest(INTERACTIVE + ', [tabindex]:not([tabindex="-1"])')) return
+      const s = cursorStore.get()
+      const link = s.object ? undefined : s.pos?.node.parentElement?.closest('a[href]')
+      if (!link) return
+      e.preventDefault()
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }))
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
