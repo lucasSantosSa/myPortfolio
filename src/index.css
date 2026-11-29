@@ -118,29 +118,37 @@
   font-weight: 600;
   line-height: 1;
 }
-/* Word under the cursor, highlighted the way vim-illuminate / cursorword plugins do */
+/* Word under the cursor, highlighted with a fine mesh of points over a see-through square.
+   The points are whole 1px squares in a staggered 2px grid, and the box is sized to whole
+   2px steps, so every point lands on real pixels: sharp, and none cut off at the edges. */
 .ls-word {
-  padding: 0.22em 0.12em;
-  /* a fine mesh of points; each 2px tile holds two staggered points, both fully inside it; `space` only draws whole
-     tiles, so no point is ever cut off at the edges */
-  background-image:
-    radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px),
-    radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px);
-  background-size: 2px 2px;
-  background-repeat: space;
-  /* faint see-through square under the mesh */
-  background-color: color-mix(in srgb, var(--fg) 7%, transparent);
+  display: inline-block;
+  width: round(up, calc(2ch + 0.3em), 2px);
+  height: round(up, 1.44em, 2px);
+  line-height: round(up, 1.44em, 2px);
+  text-align: center;
+  background:
+    conic-gradient(
+      color-mix(in srgb, var(--fg) 20%, transparent) 0 25%,
+      transparent 0 50%,
+      color-mix(in srgb, var(--fg) 20%, transparent) 0 75%,
+      transparent 0
+    ) 0 0 / 2px 2px,
+    color-mix(in srgb, var(--fg) 15%, transparent);
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
+  /* same cell height and line box as the highlighted word, so both share top, bottom and baseline */
   display: inline-block;
-  width: 0.6em;
-  height: 1.3em;
+  width: round(up, 0.6em, 2px);
+  height: round(up, 1.44em, 2px);
+  line-height: round(up, 1.44em, 2px);
   margin-left: 1px;
-  /* sit in the text cell: from the cap line down past the baseline, like a terminal block */
-  transform: translateY(0.22em);
   background: var(--fg);
   animation: ls-blink 1.06s steps(1, end) infinite;
+}
+.ls-cursor::before {
+  content: '\200b';
 }
 .ls-brand:hover .ls-cursor,
 .ls-brand:focus-visible .ls-cursor {

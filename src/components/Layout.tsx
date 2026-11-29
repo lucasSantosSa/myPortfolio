@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { site } from '../content/load'
 import { whatsappLink } from '../lib/format'
@@ -26,6 +26,30 @@ function ThemeToggle() {
   )
 }
 
+/**
+ * Nudges the logo's mesh box onto whole device pixels. Text layout puts it at fractional
+ * positions, which would blur its 1px points.
+ */
+function usePixelSnap<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const snap = () => {
+      el.style.transform = ''
+      const r = el.getBoundingClientRect()
+      const dpr = window.devicePixelRatio || 1
+      const off = (v: number) => (Math.round(v * dpr) - v * dpr) / dpr
+      el.style.transform = `translate(${off(r.left)}px, ${off(r.top)}px)`
+    }
+    snap()
+    document.fonts?.ready.then(snap)
+    window.addEventListener('resize', snap)
+    return () => window.removeEventListener('resize', snap)
+  }, [])
+  return ref
+}
+
 const links = [
   { to: '/', label: 'Home', end: true },
   { to: '/experience', label: 'Experience' },
@@ -34,6 +58,7 @@ const links = [
 ]
 
 export function Layout() {
+  const meshRef = usePixelSnap<HTMLSpanElement>()
   const { pathname, hash } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -62,7 +87,9 @@ export function Layout() {
           <Link to="/" viewTransition className="ls-brand flex items-baseline gap-2.5" aria-label={`${site.name}, home`}>
             <span className="ls-prompt" aria-hidden>
               <span className="mr-1 font-normal text-muted">~/</span>
-              <span className="ls-word">LS</span>
+              <span ref={meshRef} className="ls-word">
+                LS
+              </span>
               <span className="ls-cursor" />
             </span>
             <span className="ml-1 hidden font-semibold sm:inline">{site.name}</span>
