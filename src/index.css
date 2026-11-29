@@ -122,12 +122,13 @@
 .ls-word {
   padding: 0.22em 0.12em;
   /* a fine mesh of points instead of a flat box */
-  /* two staggered 2px grids: twice the points, still on whole pixels */
+  /* each 2px tile holds two staggered points, both fully inside it; `space` only draws whole
+     tiles, so no point is ever cut off at the edges */
   background-image:
-    radial-gradient(color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.6px),
-    radial-gradient(color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.6px);
+    radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px),
+    radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px);
   background-size: 2px 2px;
-  background-position: 0 0, 1px 1px;
+  background-repeat: space;
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
