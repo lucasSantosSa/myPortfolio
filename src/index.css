@@ -118,21 +118,20 @@
   font-weight: 600;
   line-height: 1;
 }
-/* Word under the cursor, highlighted with a fine mesh of points. Inside the letters the mesh
-   is inverted (page-coloured points on solid ink), like selected text in a terminal. All layers
-   share one 2px tile and `space`, so the points line up and none are cut off at the edges. */
+/* Word under the cursor, highlighted with a fine mesh of ink points on the page colour.
+   Inside the letters it is the exact inverse: solid ink with page-coloured points in the same
+   places, like selected text in a terminal. Each 4px tile holds two staggered 1px points on
+   whole pixels, so they stay crisp; `space` only draws whole tiles, so no point is cut off. */
 .ls-word {
-  --dot: color-mix(in srgb, var(--fg) 45%, transparent);
-  --dot-inv: color-mix(in srgb, var(--bg) 70%, transparent);
   padding: 0.22em 0.12em;
   color: transparent;
   background-image:
-    radial-gradient(circle at 25% 25%, var(--dot-inv) 0.4px, transparent 0.5px),
-    radial-gradient(circle at 75% 75%, var(--dot-inv) 0.4px, transparent 0.5px),
+    radial-gradient(circle at 0.5px 0.5px, var(--bg) 0.55px, transparent 0.6px),
+    radial-gradient(circle at 2.5px 2.5px, var(--bg) 0.55px, transparent 0.6px),
     linear-gradient(var(--fg), var(--fg)),
-    radial-gradient(circle at 25% 25%, var(--dot) 0.4px, transparent 0.5px),
-    radial-gradient(circle at 75% 75%, var(--dot) 0.4px, transparent 0.5px);
-  background-size: 2px 2px, 2px 2px, 100% 100%, 2px 2px, 2px 2px;
+    radial-gradient(circle at 0.5px 0.5px, var(--fg) 0.55px, transparent 0.6px),
+    radial-gradient(circle at 2.5px 2.5px, var(--fg) 0.55px, transparent 0.6px);
+  background-size: 4px 4px, 4px 4px, 100% 100%, 4px 4px, 4px 4px;
   background-repeat: space, space, no-repeat, space, space;
   -webkit-background-clip: text, text, text, padding-box, padding-box;
   background-clip: text, text, text, padding-box, padding-box;
