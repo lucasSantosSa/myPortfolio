@@ -52,7 +52,8 @@ export function ContactForm() {
   const fallbackText = state.kind === 'error' ? `Hi Lucas, I'm ${state.fallback.name}. ${state.fallback.message}` : ''
 
   return (
-    <form onSubmit={onSubmit} className="card space-y-5 p-6 sm:p-8" noValidate={false}>
+    // data-nvim-insert: the site's Vim easter egg can enter Insert mode here, the page's only writable part
+    <form onSubmit={onSubmit} className="card space-y-5 p-6 sm:p-8" noValidate={false} data-nvim-insert>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="c-name" className="label">

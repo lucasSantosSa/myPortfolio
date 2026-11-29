@@ -14,6 +14,64 @@ const E45 = "E45: 'readonly' option is set (add ! to override)"
 
 /** Keys that change text: each answers E21 straight away. */
 const EDIT_KEYS = new Set(['i', 'I', 'a', 'A', 'o', 'O', 's', 'S', 'C', 'D', 'x', 'X', 'p', 'P', 'J', 'u', 'U', '~', 'R', '&', '.'])
+/** Keys that start Insert mode where the page can be written (the contact form) */
+const INSERT_KEYS = new Set(['i', 'I', 'a', 'A', 'o', 'O', 's', 'S', 'C'])
+
+/** Fields of the writable region, in order, leaving out hidden ones (like the honeypot). */
+function fieldsOf(region: Element): HTMLInputElement[] {
+  return [...region.querySelectorAll<HTMLInputElement>('input, textarea')].filter((f) => f.getClientRects().length && f.tabIndex !== -1)
+}
+
+/** The region the cursor is in that accepts Insert mode, if any. */
+export const writableRegion = (pos: CursorPos | undefined) => pos?.node.parentElement?.closest('[data-nvim-insert]') ?? null
+
+/**
+ * Starts Insert mode in the contact form: the field whose label the cursor is on (or the
+ * nearest one below it) gets the focus, `o` / `O` take the field below / above, and the
+ * caret goes where the key says (I at the start, a/A/o/O at the end).
+ */
+function insertInto(pos: CursorPos, key: string): boolean {
+  const region = writableRegion(pos)
+  if (!region) return false
+  const fields = fieldsOf(region)
+  if (!fields.length) return false
+  const label = pos.node.parentElement?.closest('label')
+  let i = label?.htmlFor ? fields.findIndex((f) => f.id === label.htmlFor) : -1
+  if (i < 0) {
+    const y = charRect(pos)?.top ?? 0
+    i = fields.findIndex((f) => f.getBoundingClientRect().bottom >= y)
+    if (i < 0) i = fields.length - 1
+  }
+  if (key === 'o') i = Math.min(i + 1, fields.length - 1)
+  if (key === 'O') i = Math.max(i - 1, 0)
+  const field = fields[i]
+  field.focus({ preventScroll: true })
+  // keep the whole field in view above the Vim bar
+  const r = field.getBoundingClientRect()
+  const view = m.viewport()
+  if (r.bottom > view.bottom - 16) window.scrollBy({ top: r.bottom - view.bottom + 48, behavior: 'instant' })
+  else if (r.top < view.top + 16) window.scrollBy({ top: r.top - view.top - 48, behavior: 'instant' })
+  const end = field.value.length
+  if (key === 'I') field.setSelectionRange?.(0, 0)
+  else if (key !== 'i') field.setSelectionRange?.(end, end)
+  if (key === 'S' || key === 's' || key === 'C') {
+    // s / S / C change text: in a field that means typing over it, so select what is there
+    if (key === 'S' || key === 'C') field.select()
+  }
+  bar({ insert: true, message: undefined, error: false, aside: undefined, pending: undefined })
+  return true
+}
+
+/** Leaves Insert mode (Esc in the form, or the field lost focus); the cursor returns to the field's label. */
+export function leaveInsert(field?: Element | null) {
+  const s = cursorStore.get()
+  if (!s.vim?.insert) return
+  bar({ insert: false })
+  const label = field?.id ? document.querySelector(`label[for="${field.id}"]`) : null
+  const text = label && document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode()
+  if (text) cursorStore.dispatch({ type: 'move', pos: { node: text as Text, offset: 0 } })
+}
+
 /** Operators wait for a motion; then d/c/</>/=/! answer E21 and y yanks without a word. */
 const OPERATORS = new Set(['d', 'c', 'y', '<', '>', '=', '!'])
 
@@ -336,6 +394,8 @@ export function vimKey(e: KeyboardEvent): boolean {
   if (EDIT_KEYS.has(key) || key === 'C-r') {
     open()
     after()
+    // the contact form is the page's one writable part: there these keys start Insert mode
+    if (INSERT_KEYS.has(key) && insertInto(s.pos, key)) return true
     return say(E21, true), true
   }
 

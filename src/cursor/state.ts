@@ -45,6 +45,8 @@ export interface VimBar {
   aside?: string
   /** The last search pattern, whose matches stay highlighted ('hlsearch') until :noh */
   hlsearch?: string
+  /** Insert mode in the contact form, the one part of the page that can be written */
+  insert?: boolean
 }
 
 export type CursorEvent =

@@ -320,6 +320,9 @@
 .nvim-more {
   color: var(--nvim-more);
 }
+.nvim-mode {
+  font-weight: 700;
+}
 .nvim-cmd-caret {
   display: inline-block;
   width: 1ch;

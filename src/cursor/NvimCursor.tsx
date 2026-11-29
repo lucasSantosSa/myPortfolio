@@ -6,7 +6,7 @@ import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead,
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { column, lineNumber, matchRects } from './motions'
 import { cursorStore } from './state'
-import { fileName, reveal, vimKey } from './vim'
+import { fileName, leaveInsert, reveal, vimKey, writableRegion } from './vim'
 
 /** Clicks on these act normally and never move the cursor. */
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]'
@@ -144,6 +144,14 @@ export function NvimCursor() {
     let want: { x: number; from: unknown } | null = null
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
+      // Esc leaves Insert mode in the contact form, back to Normal mode on the field's label
+      if (e.key === 'Escape' && cursorStore.get().vim?.insert) {
+        const field = document.activeElement
+        e.preventDefault()
+        ;(field as HTMLElement | null)?.blur()
+        leaveInsert(field)
+        return
+      }
       // typing on the Vim command line takes every key
       if (cursorStore.get().vim?.cmd !== undefined) {
         if (vimKey(e)) e.preventDefault()
@@ -206,8 +214,24 @@ export function NvimCursor() {
       link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }))
       return true
     }
+    // with Vim open, focusing a form field (by mouse or Tab) is Insert mode too, and leaving it ends it
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target as Element
+      if (cursorStore.get().vim && el.matches?.('input, textarea') && el.closest('[data-nvim-insert]')) cursorStore.dispatch({ type: 'vim', bar: { insert: true, message: undefined, error: false } })
+    }
+    const onFocusOut = (e: FocusEvent) => {
+      const next = e.relatedTarget as Element | null
+      if (next?.matches?.('input, textarea') && next.closest('[data-nvim-insert]')) return
+      if (cursorStore.get().vim?.insert) cursorStore.dispatch({ type: 'vim', bar: { insert: false } })
+    }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+    }
   }, [enabled, state.mode])
 
   // --- the logo's own cursor hides once this one is live -----------------------------------
@@ -382,19 +406,19 @@ export function NvimCursor() {
   return createPortal(
     <>
       {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
-      {!state.visual && !state.object && !hidden && word.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && word.map((b, i) => (
         <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* the first letter of each word on the cursor's line is underlined, as in the logo */}
-      {!state.visual && !state.object && !hidden && hints.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && hints.map((b, i) => (
         <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* 'hlsearch': every match of the last search stays marked until :noh */}
       {state.vim?.hlsearch && matches.map((b, i) => (
         <div key={i} className="nvim-match" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
-      {state.vim && <VimBarView bar={state.vim} file={fileName(pathname)} ruler={ruler} />}
-      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: (hidden && state.vim?.cmd === undefined) || state.object ? 0 : 1 }} data-nvim-skip>
+      {state.vim && <VimBarView bar={state.vim} file={fileName(pathname)} ruler={ruler} writable={!!writableRegion(state.pos)} />}
+      <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: (hidden && state.vim?.cmd === undefined) || state.object || state.vim?.insert ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
       </svg>
       {/* like a locked picture in an office app: a frame with fixed corner marks and a padlock, no
@@ -420,7 +444,7 @@ export function NvimCursor() {
  * (messages, the command being typed, pending keys). A message of several lines takes over
  * the rows above, ending in Neovim's "Press ENTER" prompt.
  */
-function VimBarView({ bar, file, ruler }: { bar: NonNullable<ReturnType<typeof cursorStore.get>['vim']>; file: string; ruler: { at: string; where: string } }) {
+function VimBarView({ bar, file, ruler, writable }: { bar: NonNullable<ReturnType<typeof cursorStore.get>['vim']>; file: string; ruler: { at: string; where: string }; writable: boolean }) {
   const message = bar.message ?? []
   if (bar.more) {
     return (
@@ -437,7 +461,8 @@ function VimBarView({ bar, file, ruler }: { bar: NonNullable<ReturnType<typeof c
   return (
     <div className="nvim-bar" aria-live="polite" data-nvim-skip>
       <div className="nvim-row nvim-status">
-        <span className="nvim-file">{file} [RO]</span>
+        {/* the contact form is writable, so there the [RO] flag drops, as on a buffer you can edit */}
+        <span className="nvim-file">{writable ? file : `${file} [RO]`}</span>
         <span className="nvim-ruler">
           <span>{ruler.at}</span>
           <span>{ruler.where}</span>
@@ -449,6 +474,8 @@ function VimBarView({ bar, file, ruler }: { bar: NonNullable<ReturnType<typeof c
             {bar.cmd}
             <span className="nvim-cmd-caret"> </span>
           </span>
+        ) : bar.insert ? (
+          <span className="nvim-mode">-- INSERT --</span>
         ) : (
           <span className={bar.error ? 'nvim-error' : undefined}>{message[0] ?? ''}</span>
         )}
