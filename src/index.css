@@ -207,53 +207,38 @@
   stroke-width: 1;
   animation: none;
 }
-/* A selected object (photo, chart, video), drawn the way a word processor marks a selected
-   picture: a thin frame, round sizing handles on the corners and edges, and a rotate handle on
-   top. It sits under the sticky header (z 40) so it scrolls beneath it like the page does. */
+/* A selected object (photo, chart, video), drawn like a locked picture in an office app: a thin
+   frame, small square corner marks instead of sizing handles, no rotate handle, and a padlock
+   tab on the top-right corner. It sits under the sticky header (z 40) so it scrolls beneath it. */
 .nvim-object {
   position: absolute;
   pointer-events: none;
   z-index: 39;
-  outline: 1px solid color-mix(in srgb, var(--fg) 70%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
 }
-.nvim-handle {
+.nvim-corner {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid color-mix(in srgb, var(--fg) 70%, transparent);
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: color-mix(in srgb, var(--fg) 55%, var(--bg));
 }
-.nvim-handle-nw { left: 0; top: 0; }
-.nvim-handle-n { left: 50%; top: 0; }
-.nvim-handle-ne { left: 100%; top: 0; }
-.nvim-handle-e { left: 100%; top: 50%; }
-.nvim-handle-se { left: 100%; top: 100%; }
-.nvim-handle-s { left: 50%; top: 100%; }
-.nvim-handle-sw { left: 0; top: 100%; }
-.nvim-handle-w { left: 0; top: 50%; }
-/* the rotate handle: a circular arrow floating above the top edge */
-.nvim-rotate {
+.nvim-corner-nw { left: 0; top: 0; }
+.nvim-corner-ne { left: 100%; top: 0; }
+.nvim-corner-se { left: 100%; top: 100%; }
+.nvim-corner-sw { left: 0; top: 100%; }
+.nvim-lock {
   position: absolute;
-  left: 50%;
-  top: -24px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--fg) 70%, transparent);
-  border-top-color: transparent;
-  background: var(--bg);
-}
-.nvim-rotate::after {
-  content: '';
-  position: absolute;
-  top: -2px;
   right: -1px;
-  border: 3px solid transparent;
-  border-left-color: color-mix(in srgb, var(--fg) 70%, transparent);
-  transform: rotate(-40deg);
+  bottom: 100%;
+  margin-bottom: 4px;
+  padding: 2px;
+  box-sizing: content-box;
+  background: var(--bg);
+  outline: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+  fill: color-mix(in srgb, var(--fg) 70%, transparent);
+  stroke: color-mix(in srgb, var(--fg) 70%, transparent);
+  stroke-width: 1.5;
 }
 /* Visual mode: a flat accent tint, clearly apart from the grey dot mesh of the word highlight */
 .nvim-live ::selection {

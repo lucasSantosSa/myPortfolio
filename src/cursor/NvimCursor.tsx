@@ -11,8 +11,8 @@ const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="
 /** Editors keep the cursor solid while it moves and start blinking again after this pause. */
 const BLINK_RESUME_MS = 530
 
-/** The sizing handles: four corners and four edge midpoints */
-const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
+/** Corner marks of a locked object: plain squares, not round sizing handles, so nothing invites a drag */
+const CORNERS = ['nw', 'ne', 'se', 'sw'] as const
 
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
 
@@ -222,13 +222,17 @@ export function NvimCursor() {
       <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ opacity: hidden || state.object ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
       </svg>
-      {/* like a picture selected in a word processor: a frame, eight sizing handles and a rotate handle */}
+      {/* like a locked picture in an office app: a frame with fixed corner marks and a padlock, no
+          sizing or rotate handles, so it reads as selected but not editable */}
       {objectBox && (
         <div className="nvim-object" aria-hidden data-nvim-skip style={{ left: objectBox.left, top: objectBox.top, width: objectBox.width, height: objectBox.height }}>
-          <span className="nvim-rotate" />
-          {HANDLES.map((h) => (
-            <span key={h} className={`nvim-handle nvim-handle-${h}`} />
+          {CORNERS.map((c) => (
+            <span key={c} className={`nvim-corner nvim-corner-${c}`} />
           ))}
+          <svg className="nvim-lock" viewBox="0 0 16 16" width="16" height="16">
+            <rect x="3" y="7" width="10" height="7.5" rx="1" />
+            <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" />
+          </svg>
         </div>
       )}
     </>,
