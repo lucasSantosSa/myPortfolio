@@ -122,8 +122,8 @@
 .ls-word {
   padding: 0.22em 0.12em;
   /* a fine mesh of points instead of a flat box */
-  background-image: radial-gradient(color-mix(in srgb, var(--fg) 38%, transparent) 0.55px, transparent 0.8px);
-  background-size: 3px 3px;
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.6px);
+  background-size: 2px 2px;
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
