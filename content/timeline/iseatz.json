@@ -13,7 +13,7 @@
     "Shipped accessibility work (WCAG 2.x): replaced an expired-session banner with an accessible alert dialog across air, hotel and car, and fixed screen-reader announcements in the date picker.",
     "Built an accessible image gallery lightbox with stepped zoom up to 500%.",
     "Owned localization checks across six locales, fixing locale-specific UI rendering and HTML string formatting.",
-    "Led bug investigation across a large multi-tenant Nx monorepo and validated releases with Jest, Playwright and Storybook."
+    "Investigated bugs across a large multi-tenant Nx monorepo and ran release checks with Jest, Playwright and Storybook."
   ],
   "stack": [
     "Next.js",
@@ -29,7 +29,7 @@
     "Vercel",
     "Feature flags"
   ],
-  "growth": "Moved from building features to owning quality, accessibility and the cart across a codebase many teams share, and tested how a team works AI-first.",
+  "growth": "Moved from building features to owning accessibility and the cart across a codebase many teams share, and tested how a team works AI-first.",
   "relatedProjects": [
     "travel-storefront-monorepo"
   ],

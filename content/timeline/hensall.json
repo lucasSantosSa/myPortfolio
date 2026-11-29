@@ -11,7 +11,7 @@
     "Focused on the agronomy module, the largest and most critical one: material sourcing, nutrient mixing and payments.",
     "Built multi-currency conversion (CAD, USD, GBP) and profit-margin controls, and wrote the money-critical logic: settlements, deferred settlement reversals and month-end prices.",
     "Moved business and financial calculations out of the React frontend into NestJS services, so the backend became the single source of truth for money values.",
-    "Fixed critical financial bugs and finished features that had only been scaffolded.",
+    "Fixed critical bugs in financial calculations.",
     "Kept data in sync with the cooperative's legacy system, and built role-based access, PDF generation and scheduled jobs.",
     "Helped start the next-generation API: database migrations and seeds, Swagger docs, auth integration tests and CI with GitHub Actions."
   ],
