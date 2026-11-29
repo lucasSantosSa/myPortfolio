@@ -118,17 +118,24 @@
   font-weight: 600;
   line-height: 1;
 }
-/* Word under the cursor, highlighted the way vim-illuminate / cursorword plugins do */
+/* Word under the cursor, highlighted with a fine mesh of points. Inside the letters the mesh
+   is inverted (page-coloured points on solid ink), like selected text in a terminal. All layers
+   share one 2px tile and `space`, so the points line up and none are cut off at the edges. */
 .ls-word {
+  --dot: color-mix(in srgb, var(--fg) 45%, transparent);
+  --dot-inv: color-mix(in srgb, var(--bg) 70%, transparent);
   padding: 0.22em 0.12em;
-  /* a fine mesh of points instead of a flat box */
-  /* each 2px tile holds two staggered points, both fully inside it; `space` only draws whole
-     tiles, so no point is ever cut off at the edges */
+  color: transparent;
   background-image:
-    radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px),
-    radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--fg) 45%, transparent) 0.4px, transparent 0.5px);
-  background-size: 2px 2px;
-  background-repeat: space;
+    radial-gradient(circle at 25% 25%, var(--dot-inv) 0.4px, transparent 0.5px),
+    radial-gradient(circle at 75% 75%, var(--dot-inv) 0.4px, transparent 0.5px),
+    linear-gradient(var(--fg), var(--fg)),
+    radial-gradient(circle at 25% 25%, var(--dot) 0.4px, transparent 0.5px),
+    radial-gradient(circle at 75% 75%, var(--dot) 0.4px, transparent 0.5px);
+  background-size: 2px 2px, 2px 2px, 100% 100%, 2px 2px, 2px 2px;
+  background-repeat: space, space, no-repeat, space, space;
+  -webkit-background-clip: text, text, text, padding-box, padding-box;
+  background-clip: text, text, text, padding-box, padding-box;
 }
 /* Block cursor sitting just after the last character */
 .ls-cursor {
