@@ -19,16 +19,17 @@ This page is a file you can read but not write: it is opened read-only with
 'modifiable' off, so changes answer just as Neovim does.
 
 ==============================================================================
-1. Getting the cursor                                         *portfolio-cursor*
+1. Getting the cursor                                       *portfolio-cursor*
 
-Select any text with the mouse to wake the cursor up. From then on a click puts
-it on a character, the arrow keys move it, and Enter on a link follows it.
+Select any text with the mouse to wake the cursor up. From then on a click
+puts it on a character, the arrow keys move it, and Enter on a link follows
+it.
   CTRL-Left / CTRL-Right   jump a word or a run of spaces
   CTRL-Up / CTRL-Down      jump between section titles
 Click a picture to select it whole. The first Vim key opens this Vim mode.
 
 ==============================================================================
-2. Moving                                                     *portfolio-motions*
+2. Moving                                                  *portfolio-motions*
 
   h j k l      left, down, up, right            (a count repeats: 5j)
   w b e ge     next word, back a word, word end, previous word end
@@ -48,7 +49,7 @@ Click a picture to select it whole. The first Vim key opens this Vim mode.
 A "line" here is a line on screen: the page has no real lines.
 
 ==============================================================================
-3. Searching                                                  *portfolio-search*
+3. Searching                                                *portfolio-search*
 
   /{pattern}   search forward        ?{pattern}   search backward
   n N          next / previous match, wrapping around the page
@@ -56,19 +57,21 @@ A "line" here is a line on screen: the page has no real lines.
   :noh         clear the highlighted matches
 
 ==============================================================================
-4. Commands                                                 *portfolio-commands*
+4. Commands                                               *portfolio-commands*
 
   :q  :x  ZZ   leave Vim mode          :{n}  go to line {n}
   :w           E45, the file is read-only
   :w!          E212, and you cannot write it anyway
   CTRL-G       file name and position
 
-Editing keys (i, a, o, x, d, p, u...) answer E21, except in the contact form at
-the bottom of the home page: that part is writable, the status line drops [RO],
-and i, a, o or A enter Insert mode in its fields. <Esc> leaves it.
+Editing keys (x, d, p, u...) answer E21. Insert keys (i, a, o, A...) let you
+type anyway, but the edit never takes: it undoes itself and then shows E21.
+The contact form at the bottom of the home page is writable: there the
+status line drops [RO], and i, a, o or A enter Insert mode in its fields.
+<Esc> leaves it.
 
 ==============================================================================
-5. Easter eggs                                               *portfolio-eggs*
+5. Easter eggs                                                *portfolio-eggs*
 
 Each one plays one of my favourite things for a few seconds (<Esc> stops it).
 User commands start with a capital letter, as Vim requires.
@@ -81,7 +84,7 @@ User commands start with a capital letter, as Vim requires.
   :Claude      open a Claude session (<Esc> leaves)
 
 ==============================================================================
-6. About                                                      *portfolio-about*
+6. About                                                     *portfolio-about*
 
 Built with React, TypeScript, Vite and Tailwind. The cursor's glide copies
 Neovide's: each corner moves on its own clock, so the block smears toward

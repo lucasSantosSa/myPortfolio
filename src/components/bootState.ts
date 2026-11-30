@@ -31,3 +31,9 @@ export function useBootLine(): BootLine | null {
     () => null,
   )
 }
+
+/** The site's own pages, which print on their first visit (the easter eggs are overlays, not routes) */
+export const isPortfolioPage = (path: string) => ['/', '/experience', '/projects'].includes(path) || path.startsWith('/projects/')
+
+/** How long one piece of text takes to type: short ones quick, long paragraphs capped */
+export const typeMs = (chars: number) => Math.min(450, Math.max(90, chars * 5))

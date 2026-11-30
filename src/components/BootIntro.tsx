@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { setBootLine } from './bootState'
+import { isPortfolioPage, setBootLine, typeMs } from './bootState'
 import { prefersReducedMotion } from './motion'
 
 /**
@@ -22,8 +22,6 @@ const LINE_PX = 24
 
 type Stage = 'idle' | 'typing' | 'enter' | 'build' | 'gone'
 
-/** The site's own pages, which print on their first visit (the easter eggs are overlays, not routes) */
-const isPortfolioPage = (path: string) => ['/', '/experience', '/projects'].includes(path) || path.startsWith('/projects/')
 
 export function BootIntro() {
   const [stage, setStage] = useState<Stage>(() => (prefersReducedMotion() ? 'gone' : 'idle'))
@@ -120,13 +118,31 @@ export function BootIntro() {
         cover.current.style.top = `${Math.max(0, shown - window.scrollY)}px`
         cover.current.style.zIndex = headerBuilt ? '39' : '80'
       }
-      const typingDone = typing?.step(shown, now) ?? true
+      const { done: typingDone, busy } = typing?.step(shown, now) ?? { done: true, busy: false }
       if (built >= document.documentElement.scrollHeight && typingDone) return fromPage ? setPageBuild(null) : setStage('gone')
+      // the view is built and typed: rest until the visitor scrolls or the window changes
+      if (built >= target && !busy) {
+        frame = 0
+        return
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    const wake = () => {
+      if (frame) return
+      last = performance.now()
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
+    window.addEventListener('scroll', wake, { passive: true })
+    window.addEventListener('resize', wake)
+    // the page growing (an image loading) can move unbuilt text into view without a scroll
+    const grown = new ResizeObserver(wake)
+    grown.observe(document.body)
     return () => {
+      grown.disconnect()
       cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', wake)
+      window.removeEventListener('resize', wake)
       typing?.done()
     }
   }, [building])
@@ -154,8 +170,6 @@ export function BootIntro() {
 /** Bottom of the command line in the window (0 before it is drawn) */
 const cmdBottom = () => document.querySelector('.boot-cmd')?.getBoundingClientRect().bottom ?? 0
 
-/** How long one piece of text takes to type: short ones quick, long paragraphs capped */
-const typeMs = (chars: number) => Math.min(450, Math.max(90, chars * 5))
 
 /**
  * Hides every bit of text on the page with a CSS highlight (`::highlight(boot-untyped)` paints
@@ -181,11 +195,21 @@ function hideText(skip: Element | null) {
   const hidden = new HighlightCtor(...pieces.map((p) => p.range))
   registry.set('boot-untyped', hidden)
   let left = pieces.length
+  // images loading or fonts swapping move text after it was measured: measure the untyped again
+  let moved = false
+  const resized = new ResizeObserver(() => (moved = true))
+  resized.observe(root)
   return {
-    /** Types what the build line has passed; true once every piece is typed */
-    step(builtTo: number, now: number): boolean {
+    /** Types what the build line has passed; done once every piece is typed, busy while one is typing */
+    step(builtTo: number, now: number): { done: boolean; busy: boolean } {
+      if (moved) {
+        moved = false
+        for (const p of pieces) if (!p.start && p.node.isConnected) p.top = p.range.getBoundingClientRect().top + window.scrollY
+      }
+      let busy = false
       for (const p of pieces) {
         if (p.start < 0 || p.top >= builtTo) continue
+        busy = true
         if (!p.start) p.start = now
         const text = p.node.data
         const f = Math.min(1, (now - p.start) / typeMs(text.length))
@@ -198,10 +222,11 @@ function hideText(skip: Element | null) {
           left--
         } else if (upTo > 0) p.range.setStart(p.node, Math.min(upTo, text.length))
       }
-      return left === 0
+      return { done: left === 0, busy }
     },
     /** Shows all text again */
     done() {
+      resized.disconnect()
       registry.delete('boot-untyped')
     },
   }

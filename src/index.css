@@ -545,8 +545,7 @@
 }
 @keyframes claude-flash { 75% { opacity: 0; } }
 .claude-site-sub { color: #0ff; font-size: 18px; }
-.claude-gif, .claude-gif-slot { width: min(480px, 100%); aspect-ratio: 16 / 9; height: auto; border: 4px ridge #c0c0c0; }
-.claude-gif-slot { display: grid; place-items: center; color: #fff; background: #000; font-family: 'Courier New', monospace; }
+.claude-gif { width: min(480px, 100%); aspect-ratio: 16 / 9; height: auto; border: 4px ridge #c0c0c0; }
 .claude-site-foot { font: 12px/1.5 'Times New Roman', serif; color: #fff; }
 .claude-counter { background: #000; color: #f00; font-family: 'Courier New', monospace; padding: 0 4px; letter-spacing: 2px; }
 /* the RaDiO-MaTiC 2000 PRO: an original and deliberately bad early-2000s player skin */
