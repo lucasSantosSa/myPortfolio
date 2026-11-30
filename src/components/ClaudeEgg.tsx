@@ -28,7 +28,62 @@ const THINK_MS = 6000;
 /** The radio's stream: SomaFM Groove Salad, a listener-supported internet station */
 const RADIO_STREAM = "https://ice1.somafm.com/groovesalad-128-mp3";
 /** The GIF under the player (Lucas's pick); it only loads once the page is opened */
-const RADIO_GIF = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/media/eggs/roi.gif`;
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const RADIO_GIF = `${BASE}/media/eggs/roi.gif`;
+/** Lucas's photo of the bottle, shrunk to 96px and 32 colours so it looks like a 1999 banner */
+const TEQUILA_IMG = `${BASE}/media/eggs/trescomas.gif`;
+/** How long the GIF pretends to come down a dial-up line */
+const DIALUP_MS = 9000;
+
+/**
+ * The GIF, "loading" like it would over a 14.4k modem: it paints top to bottom in jerky
+ * strips with a transfer counter under it, while the ad next to it is there at once.
+ */
+function DialUpGif() {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      // jerky, like a real transfer: it stalls, then a burst comes through
+      const p = Math.min(100, ((performance.now() - t0) / DIALUP_MS) * 100);
+      setPct((old) =>
+        p >= 100
+          ? 100
+          : Math.random() < 0.35
+            ? old
+            : Math.max(old, Math.floor(p / 7) * 7),
+      );
+      if (p >= 100) window.clearInterval(id);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, []);
+  const kb = Math.round((3577 * pct) / 100);
+  return (
+    <figure className="dialup">
+      <div className="dialup-frame">
+        <img
+          className="claude-gif"
+          src={RADIO_GIF}
+          alt="ROI: Radio On Internet"
+          width={480}
+          height={270}
+        />
+        {pct < 100 && (
+          <div
+            className="dialup-cover"
+            style={{ top: `${pct}%` }}
+            aria-hidden
+          />
+        )}
+      </div>
+      <figcaption className="dialup-status">
+        {pct < 100
+          ? `Transferring roi.gif from 127.0.0.1... ${kb} KB of 3,577 KB (14.4 Kbps) ${pct}%`
+          : "Done."}
+      </figcaption>
+    </figure>
+  );
+}
 
 /**
  * The station's player: an original, deliberately bad early-2000s media player skin (no real
@@ -141,8 +196,15 @@ function TequilaAd() {
       onClick={() => setClicked(true)}
     >
       <span className="tequila-ad-tag">ADVERTISEMENT</span>
+      <img
+        className="tequila-ad-img"
+        src={TEQUILA_IMG}
+        alt="A bottle of Tres Comas tequila"
+        width={150}
+        height={126}
+      />
       <span className="tequila-ad-name">
-        TRES COMMAS <span className="tequila-ad-commas">,,,</span> TEQUILA
+        TRES COMAS <span className="tequila-ad-commas">,,,</span> TEQUILA
       </span>
       <span className="tequila-ad-copy">
         {clicked
@@ -266,13 +328,7 @@ export function ClaudeEgg() {
               The billion dollar idea!!! Press play!!!
             </p>
             <RadioPlayer />
-            <img
-              className="claude-gif"
-              src={RADIO_GIF}
-              alt="ROI: Radio On Internet"
-              width={480}
-              height={270}
-            />
+            <DialUpGif />
             <TequilaAd />
             <p className="claude-site-foot">
               Best viewed in 800x600 with Netscape Navigator 4.0
