@@ -1,10 +1,11 @@
 /**
  * A toy for the Vim easter egg: the page is read-only, but an Insert key (i, a, A...) lets the
- * visitor type into the text anyway. What they write sits in the page with an error squiggle
- * under it, like a diagnostic, and the edit never takes: after 2.5 seconds without a key, or
- * once 50 characters are in, it deletes itself on a ramp (slow first, then faster) and only
- * then shows the real E21. Typing again while it deletes stops the deletion and carries on
- * from what is left.
+ * visitor edit it anyway: type (Enter breaks the line), and delete the page's own text with
+ * Backspace and Delete. What they type sits in the page with an error squiggle under it, like
+ * a diagnostic, and the edit never takes: after 2.5 seconds without a key, or once it is 50
+ * characters big (typed or deleted, a new line counting as one), it undoes itself on a ramp
+ * (slow first, then faster) and only then shows the real E21. Typing again while it undoes
+ * itself stops that and carries on from what is left.
  *
  * The text goes into a span spliced into the page's text node; when the edit is gone the node
  * is joined back, so the page (and React's hold on its text nodes) ends up exactly as it was.
@@ -29,13 +30,20 @@ export const remainingAt = (n: number, t: number) => {
 }
 
 interface Ghost {
+  /** The page's text before and after the edit (one text node split in two), and what they held */
   head: Text
   tail: Text
+  headText: string
+  tailText: string
   span: HTMLSpanElement
+  /** What the visitor typed (newlines too) */
   text: Text
+  /** Characters of the page's own text deleted before (Backspace) and after (Delete) the edit */
+  cutBefore: number
+  cutAfter: number
   /** Where the cursor goes back to when the edit is gone */
   home: CursorPos
-  /** Where the block cursor sits while typing (a character that stays put) */
+  /** Where the block cursor sits meanwhile (a character with a box, so the cursor never loses its place) */
   rest: CursorPos
   idle: number
   frame: number
@@ -44,8 +52,13 @@ interface Ghost {
 
 let ghost: Ghost | null = null
 
+/** Size of the edit: every character typed (a new line counts as one) and every one deleted. */
+export const editSize = (g: Pick<Ghost, 'cutBefore' | 'cutAfter'> & { typed: number }) => g.typed + g.cutBefore + g.cutAfter
+
+const size = (g: Ghost) => editSize({ typed: g.text.data.length, cutBefore: g.cutBefore, cutAfter: g.cutAfter })
+
 const setBar = (deleting: boolean, extra: Record<string, unknown> = {}) =>
-  cursorStore.dispatch({ type: 'vim', bar: { ghost: { len: ghost?.text.data.length ?? 0, deleting }, ...extra } })
+  cursorStore.dispatch({ type: 'vim', bar: { ghost: { len: ghost ? size(ghost) : 0, deleting }, ...extra } })
 
 export const ghostActive = () => !!ghost
 
@@ -58,6 +71,36 @@ function insertionPoint(pos: CursorPos, key: string): { node: Text; offset: numb
   }
   if (key === 'I' || key === 'O') return m.firstNonBlank(pos) ?? pos
   return pos // i, s
+}
+
+/** Writes the edit's state into the page: the kept parts of the page's text and what was typed. */
+function render(g: Ghost, typed: string, cutBefore: number, cutAfter: number) {
+  g.cutBefore = cutBefore
+  g.cutAfter = cutAfter
+  if (g.head.data.length !== g.headText.length - cutBefore) g.head.data = g.headText.slice(0, g.headText.length - cutBefore)
+  if (g.tail.data.length !== g.tailText.length - cutAfter) g.tail.data = g.tailText.slice(cutAfter)
+  if (g.text.data !== typed) g.text.data = typed
+}
+
+/**
+ * Keeps the cursor on a character that has a box: the one after the edit, else the one
+ * before, else one typed (a space where a line wraps, or a deleted character, has none).
+ */
+function settle(g: Ghost): boolean {
+  const { head, tail, text } = g
+  const candidates: CursorPos[] = [
+    { node: tail, offset: 0 },
+    { node: head, offset: head.data.length - 1 },
+    ...[...tail.data].map((_, i) => ({ node: tail, offset: i })),
+    ...[...text.data].map((_, i) => ({ node: text, offset: text.data.length - 1 - i })),
+  ]
+  const ok = (c: CursorPos) => c.offset >= 0 && !!charRect(c)
+  const rest = candidates.find(ok)
+  if (!rest) return false
+  if (rest.node === g.rest.node && rest.offset === g.rest.offset) return true
+  g.rest = rest
+  cursorStore.dispatch({ type: 'move', pos: rest })
+  return true
 }
 
 /** Starts the pretend edit at the cursor. Returns false when there is nowhere to put it. */
@@ -73,32 +116,30 @@ export function startGhost(pos: CursorPos, key: string): boolean {
   const text = document.createTextNode('')
   span.append(text)
   tail.before(span)
-  // the cursor waits on a character that stays where it is: the one after the edit, or the one before
-  // (a space where the line wraps has no box, so it cannot hold the cursor)
-  const candidates: CursorPos[] = [{ node: tail, offset: 0 }, { node: head, offset: head.data.length - 1 }, ...[...tail.data].map((_, i) => ({ node: tail, offset: i }))]
-  const rest = candidates.find((c) => charRect(c))
-  if (!rest) {
-    head.data += tail.data
-    tail.remove()
-    span.remove()
-    return false
-  }
-  ghost = {
+  const g: Ghost = {
     head,
     tail,
+    headText: head.data,
+    tailText: tail.data,
     span,
     text,
+    cutBefore: 0,
+    cutAfter: 0,
     // the split text node is whole again once the edit is gone, so the cursor's old spot is valid then
     home: pos,
-    rest,
+    rest: { node: text, offset: -1 },
     idle: 0,
     frame: 0,
     unsubscribe: () => {},
   }
   document.getSelection()?.removeAllRanges()
-  cursorStore.dispatch({ type: 'move', pos: rest })
+  if (!settle(g)) {
+    restore(g)
+    return false
+  }
+  ghost = g
   // a click elsewhere, the logo or a new page ends the edit on the spot
-  ghost.unsubscribe = cursorStore.subscribe(() => {
+  g.unsubscribe = cursorStore.subscribe(() => {
     const s = cursorStore.get()
     if (ghost && (s.pos !== ghost.rest || !s.vim)) endGhost(false)
   })
@@ -106,11 +147,13 @@ export function startGhost(pos: CursorPos, key: string): boolean {
   return true
 }
 
-/** The insert-mode cursor: a thin bar (Neovim's `ver25`) just after the last character typed, in window coordinates. */
+/** The insert-mode cursor: a thin bar (Neovim's `ver25`) where the next character goes, in window coordinates. */
 export function ghostCaret(): { left: number; top: number; width: number; height: number } | undefined {
   if (!ghost) return undefined
   const { text, head, tail } = ghost
-  const after = text.data.length ? charRect({ node: text, offset: text.data.length - 1 }) : head.data.length ? charRect({ node: head, offset: head.data.length - 1 }) : undefined
+  const last = text.data.at(-1)
+  // after a new line the caret starts the next line, on the left of what follows
+  const after = last && last !== '\n' ? charRect({ node: text, offset: text.data.length - 1 }) : !last && head.data.length ? charRect({ node: head, offset: head.data.length - 1 }) : undefined
   const before = !after && tail.data.length ? charRect({ node: tail, offset: 0 }) : undefined
   const r = after ?? before
   if (!r) return undefined
@@ -124,30 +167,53 @@ function scheduleDelete() {
   ghost.idle = window.setTimeout(startDeleting, GHOST_IDLE_MS)
 }
 
+/**
+ * Undoes the edit on the ramp, one character a step: first what was typed goes (from the
+ * end), then the deleted page text comes back, the part before the edit and then the part after.
+ */
 function startDeleting() {
-  if (!ghost) return
-  window.clearTimeout(ghost.idle)
-  cancelAnimationFrame(ghost.frame)
-  const n = ghost.text.data.length
-  const written = ghost.text.data
+  const g = ghost
+  if (!g) return
+  window.clearTimeout(g.idle)
+  cancelAnimationFrame(g.frame)
+  const typed = g.text.data
+  const { cutBefore, cutAfter } = g
+  const n = typed.length + cutBefore + cutAfter
   // only now does the edit admit it cannot be made
   setBar(true, { message: [E21], error: true })
   if (!n) return endGhost(true)
   const t0 = performance.now()
+  let shown = n
   const step = (now: number) => {
-    if (!ghost) return
+    if (ghost !== g) return
     const left = remainingAt(n, now - t0)
-    if (ghost.text.data.length !== left) {
-      ghost.text.data = written.slice(0, left)
+    if (left !== shown) {
+      shown = left
+      let k = n - left // steps undone so far
+      const t = Math.max(0, typed.length - k)
+      k = Math.max(0, k - typed.length)
+      const b = Math.max(0, cutBefore - k)
+      k = Math.max(0, k - cutBefore)
+      render(g, typed.slice(0, t), b, Math.max(0, cutAfter - k))
+      settle(g)
       setBar(true)
     }
-    if (left > 0) ghost.frame = requestAnimationFrame(step)
+    if (left > 0) g.frame = requestAnimationFrame(step)
     else endGhost(true)
   }
-  ghost.frame = requestAnimationFrame(step)
+  g.frame = requestAnimationFrame(step)
 }
 
 const deleting = () => !!cursorStore.get().vim?.ghost?.deleting
+
+/** Joins the split text node back with all its text, as the page had it. */
+function restore(g: Ghost) {
+  g.span.remove()
+  if (g.head.isConnected && g.tail.isConnected) {
+    g.head.data = g.headText + g.tailText
+    g.tail.remove()
+  }
+}
 
 /** Puts the page's text back as it was and returns to Normal mode. */
 function endGhost(keepMessage: boolean) {
@@ -157,11 +223,7 @@ function endGhost(keepMessage: boolean) {
   g.unsubscribe()
   window.clearTimeout(g.idle)
   cancelAnimationFrame(g.frame)
-  g.span.remove()
-  if (g.head.isConnected && g.tail.isConnected) {
-    g.head.data += g.tail.data
-    g.tail.remove()
-  }
+  restore(g)
   const s = cursorStore.get()
   if (!s.vim) return
   cursorStore.dispatch({ type: 'vim', bar: keepMessage ? { ghost: undefined } : { ghost: undefined, message: [E21], error: true } })
@@ -170,24 +232,32 @@ function endGhost(keepMessage: boolean) {
 
 /** Keys while the pretend edit is on. Returns true when it used the key. */
 export function ghostKey(e: KeyboardEvent): boolean {
-  if (!ghost || e.metaKey) return false
+  const g = ghost
+  if (!g || e.metaKey) return false
   const { key } = e
   if (key === 'Escape' || (e.ctrlKey && key.toLowerCase() === 'c')) {
-    // leaving Insert mode is giving up on the edit: it deletes itself now
+    // leaving Insert mode is giving up on the edit: it undoes itself now
     if (!deleting()) startDeleting()
     return true
   }
-  const typing = !e.ctrlKey && !e.altKey && (key.length === 1 || key === 'Backspace')
-  if (!typing) return key.length === 1 || ['Enter', 'Tab', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)
-  // typing again while it deletes stops the deletion and carries on from what is left
+  const edits = key.length === 1 || ['Backspace', 'Delete', 'Enter'].includes(key)
+  if (e.ctrlKey || e.altKey || !edits) return key.length === 1 || ['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)
+  // typing again while it undoes itself stops that, and carries on from what is left
   if (deleting()) {
-    cancelAnimationFrame(ghost.frame)
+    cancelAnimationFrame(g.frame)
     setBar(false, { message: undefined, error: false })
   }
-  if (key === 'Backspace') ghost.text.data = ghost.text.data.slice(0, -1)
-  else ghost.text.data += key
+  const typed = g.text.data
+  if (key === 'Backspace') {
+    // what was typed goes first, then the page's own text before the edit
+    if (typed) render(g, typed.slice(0, -1), g.cutBefore, g.cutAfter)
+    else if (g.cutBefore < g.headText.length) render(g, typed, g.cutBefore + 1, g.cutAfter)
+  } else if (key === 'Delete') {
+    if (g.cutAfter < g.tailText.length) render(g, typed, g.cutBefore, g.cutAfter + 1)
+  } else render(g, typed + (key === 'Enter' ? '\n' : key), g.cutBefore, g.cutAfter)
+  settle(g)
   setBar(false)
-  if (ghost.text.data.length >= GHOST_MAX) startDeleting()
+  if (size(g) >= GHOST_MAX) startDeleting()
   else scheduleDelete()
   return true
 }
