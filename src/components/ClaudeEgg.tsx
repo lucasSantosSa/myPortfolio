@@ -27,11 +27,8 @@ const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "�
 const THINK_MS = 6000;
 /** The radio's stream: SomaFM Groove Salad, a listener-supported internet station */
 const RADIO_STREAM = "https://ice1.somafm.com/groovesalad-128-mp3";
-/**
- * The GIF under the player, embedded from its GIF host (Giphy or Tenor embed URL) so the
- * footage itself never lives in this repo. Empty shows a placeholder.
- */
-const RADIO_GIF_EMBED = "";
+/** The GIF under the player (Lucas's pick); it only loads once the page is opened */
+const RADIO_GIF = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/media/eggs/roi.gif`;
 
 /**
  * The station's player: an original, deliberately bad early-2000s media player skin (no real
@@ -269,17 +266,13 @@ export function ClaudeEgg() {
               The billion dollar idea!!! Press play!!!
             </p>
             <RadioPlayer />
-            {RADIO_GIF_EMBED ? (
-              <iframe
-                src={RADIO_GIF_EMBED}
-                title="Radio on the internet"
-                width="480"
-                height="270"
-                allowFullScreen
-              />
-            ) : (
-              <div className="claude-gif-slot">GIF goes here</div>
-            )}
+            <img
+              className="claude-gif"
+              src={RADIO_GIF}
+              alt="ROI: Radio On Internet"
+              width={480}
+              height={270}
+            />
             <TequilaAd />
             <p className="claude-site-foot">
               Best viewed in 800x600 with Netscape Navigator 4.0
