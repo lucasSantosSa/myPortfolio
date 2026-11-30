@@ -5,7 +5,8 @@
  * /mnt/project-files/portfolio/vim-easter-egg-research.md): E21 for changes, E45 for :w,
  * E212 for :w!. Motions move the cursor; :q quits back to the cursor's starting state.
  */
-import { charRect, stepChar, stepLine } from './dom'
+import { charRect, comparePos, stepChar, stepLine } from './dom'
+import { EGG_COMMANDS, HELP_LINES } from './help'
 import * as m from './motions'
 import { cursorStore, type CursorPos, type VimBar } from './state'
 
@@ -118,9 +119,103 @@ function go(next: CursorPos | undefined, opts: { jump?: boolean; keepWant?: bool
   if (!next || !s.pos) return
   if (opts.jump) vim.jumpedFrom = s.pos
   if (!opts.keepWant) vim.want = null
-  document.getSelection()?.removeAllRanges()
+  const visual = s.vim?.visual
+  if (!visual) document.getSelection()?.removeAllRanges()
   cursorStore.dispatch({ type: 'move', pos: next })
+  if (visual) applyVisual()
   reveal(next)
+}
+
+// --- Visual mode -------------------------------------------------------------------------------
+
+/** The selection's two ends in page order, widened to whole lines for V. */
+function visualRange(): { start: CursorPos; end: CursorPos; forward: boolean } | undefined {
+  const s = cursorStore.get()
+  const v = s.vim?.visual
+  if (!v || !s.pos) return undefined
+  const forward = comparePos(v.anchor, s.pos) <= 0
+  let [start, end] = forward ? [v.anchor, s.pos] : [s.pos, v.anchor]
+  if (v.line) {
+    start = m.lineStart(start) ?? start
+    end = m.lineEnd(end) ?? end
+  }
+  return { start, end, forward }
+}
+
+/**
+ * Draws Visual mode as the page's own text selection (from the anchor to the cursor, both
+ * included), and shows its size where Neovim does: characters on one line, else lines.
+ */
+export function applyVisual() {
+  const r = visualRange()
+  const s = cursorStore.get()
+  const sel = document.getSelection()
+  if (!r || !sel || !s.pos) return
+  if (r.forward || s.vim?.visual?.line) sel.setBaseAndExtent(r.start.node, r.start.offset, r.end.node, r.end.offset + 1)
+  else sel.setBaseAndExtent(r.end.node, r.end.offset + 1, r.start.node, r.start.offset)
+  const a = m.lineNumber(r.start)
+  const b = m.lineNumber(r.end)
+  bar({ pending: s.vim?.visual?.line || a !== b ? String(b - a + 1) : String(sel.toString().length) })
+}
+
+function startVisual(line: boolean) {
+  const pos = cursorStore.get().pos
+  if (!pos) return
+  bar({ visual: { anchor: pos, line }, message: undefined, error: false, aside: undefined })
+  applyVisual()
+}
+
+function exitVisual() {
+  bar({ visual: undefined, pending: undefined })
+  document.getSelection()?.removeAllRanges()
+}
+
+/**
+ * `y` in Visual mode: yanks into Vim's own register, which (as in Neovim by default) is not
+ * the system clipboard; `"+y` copies to the clipboard too. Three lines or more say so.
+ */
+function yankVisual(clipboard: boolean) {
+  const r = visualRange()
+  if (!r) return
+  const text = document.getSelection()?.toString() ?? ''
+  const lines = m.lineNumber(r.end) - m.lineNumber(r.start) + 1
+  if (clipboard) navigator.clipboard?.writeText(text).catch(() => {})
+  exitVisual()
+  go(r.start)
+  bar({ message: lines >= 3 ? [`${lines} lines yanked`] : undefined, error: false })
+}
+
+// --- :help -------------------------------------------------------------------------------------
+
+/** Keys in the :help window: move its cursor, scroll, or `:q` to close it. The help file is read-only too. */
+function helpKey(key: string, line: number): boolean {
+  const last = HELP_LINES.length - 1
+  const p = vim.pending
+  const count = Math.max(1, Number(p.count) || 1)
+  const to = (n: number) => bar({ help: Math.max(0, Math.min(last, n)) })
+  if (p.keys === 'g') {
+    clearPending()
+    if (key === 'g') to(p.count ? count - 1 : 0)
+    return true
+  }
+  if (/^[1-9]$/.test(key) || (key === '0' && p.count)) {
+    vim.pending = { ...p, count: p.count + key }
+    return showPending(), true
+  }
+  clearPending()
+  if (key === 'j' || key === 'ArrowDown' || key === 'Enter' || key === '+' || key === 'C-n') to(line + count)
+  else if (key === 'k' || key === 'ArrowUp' || key === '-' || key === 'C-p') to(line - count)
+  else if (key === 'C-d') to(line + 10)
+  else if (key === 'C-u') to(line - 10)
+  else if (key === 'C-f') to(line + 20)
+  else if (key === 'C-b') to(line - 20)
+  else if (key === 'G') to(p.count ? count - 1 : last)
+  else if (key === 'g') {
+    vim.pending = { ...p, keys: 'g' }
+    showPending()
+  } else if (key === ':') bar({ cmd: ':', message: undefined, error: false, aside: undefined })
+  else if (EDIT_KEYS.has(key)) say(E21, true)
+  return true
 }
 
 /** Scrolls just enough to show the cursor between the header and the Vim bar (instantly, as editors do). */
@@ -219,14 +314,19 @@ function exCommand(line: string) {
     clearPending()
     cursorStore.dispatch({ type: 'reset' })
   }
+  // a command with nothing to report stays on the command line, as Neovim leaves it
+  const echo = () => bar({ message: [`:${line}`], error: false, cmd: undefined, aside: undefined })
+  // in the help window, :q closes just that window
+  if (cursorStore.get().vim?.help !== undefined && /^(q|quit|x|xit|clo|close|hid|hide|helpc|helpclose)!?$/.test(cmd)) return bar({ help: undefined }), echo()
+  if (/^h(e(lp?)?)?(\s.*)?$/.test(cmd)) return bar({ help: 0, visual: undefined }), document.getSelection()?.removeAllRanges(), echo()
+  // the site's other easter eggs, as user commands (Vim's start with a capital letter)
+  if (EGG_COMMANDS[cmd]) return window.dispatchEvent(new CustomEvent('portfolio:egg', { detail: EGG_COMMANDS[cmd] })), echo()
   if (/^(q|quit|qa|qall|quita|quitall|x|xit|xa|xall|exit|wqa?|wqall)!?$/.test(cmd) && !/^wq/.test(cmd)) return quit()
   if (/^(q|qa|quit|qall)!$/.test(cmd)) return quit()
   if (/^(w|write|wq|wqa|wall|wa|up|update|sav|saveas)(\s|$)/.test(cmd)) return say(E45, true)
   if (/^(w|write|wq|wqa|wall|wa|up|update)!/.test(cmd)) {
     return bar({ message: [`"${fileName()}"`, "E212: Can't open file for writing: permission denied"], error: true, more: true, cmd: undefined, aside: undefined })
   }
-  // a command with nothing to report stays on the command line, as Neovim leaves it
-  const echo = () => bar({ message: [`:${line}`], error: false, cmd: undefined, aside: undefined })
   if (/^(noh|nohl|nohlsearch)$/.test(cmd)) return bar({ hlsearch: undefined }), echo()
   if (/^\d+$/.test(cmd)) return go(m.gotoLine(Number(cmd)), { jump: true }), echo()
   if (cmd === '$') return go(m.gotoLine(Infinity), { jump: true }), echo()
@@ -280,6 +380,36 @@ export function vimKey(e: KeyboardEvent): boolean {
     bar({ more: false, message: undefined, error: false })
     if (['Enter', ' ', 'Escape'].includes(key)) return true
   }
+  if (s.vim?.help !== undefined) return helpKey(key, s.vim.help)
+
+  // Visual mode's own keys (the motions below move its far end)
+  const vis = s.vim?.visual
+  if (vis && !vim.pending.keys) {
+    if (key === 'Escape' || key === 'C-c') return exitVisual(), true
+    if (key === 'v' || key === 'V') {
+      if ((key === 'V') === vis.line) exitVisual()
+      else {
+        bar({ visual: { ...vis, line: key === 'V' } })
+        applyVisual()
+      }
+      return true
+    }
+    if (key === 'o' || key === 'O') {
+      const here = s.pos
+      bar({ visual: { ...vis, anchor: here } })
+      go(vis.anchor)
+      return true
+    }
+    if (key === 'y' || key === 'Y') return yankVisual(false), true
+    if (key === 'i' || key === 'a' || key === '"' || key === 'r') {
+      vim.pending = { ...vim.pending, keys: key === '"' ? '"' : key === 'r' ? 'r' : 'v' + key }
+      return showPending(), true
+    }
+    if ('dxXcsSJuU~<>=pPDCRY!&'.includes(key) && key.length === 1) {
+      exitVisual()
+      return say(E21, true), true
+    }
+  }
 
   const p = vim.pending
   const count = Math.max(1, Number(p.count) || 1)
@@ -300,7 +430,35 @@ export function vimKey(e: KeyboardEvent): boolean {
       repeat(1, (pos) => m.findInLine(pos, key, vim.lastFind!.dir, vim.lastFind!.till, count))
       return true
     }
-    if (op === 'r') return done(), key.length === 1 && say(E21, true), true
+    if (op === 'r') {
+      done()
+      if (s.vim?.visual && key.length === 1) exitVisual()
+      return key.length === 1 && say(E21, true), true
+    }
+    // iw / aw / iW / aW in Visual mode
+    if (op === 'vi' || op === 'va') {
+      done()
+      const obj = (key === 'w' || key === 'W') && m.wordObject(s.pos, key === 'W', op === 'va')
+      if (obj && s.vim?.visual) {
+        bar({ visual: { ...s.vim.visual, anchor: obj.start } })
+        go(obj.end)
+      }
+      return true
+    }
+    // a register: "+ and "* are the system clipboard
+    if (op === '"') {
+      vim.pending = { ...p, keys: '"' + key }
+      return showPending(), true
+    }
+    if (op === '"+' || op === '"*' || (op.startsWith('"') && op.length === 2)) {
+      done()
+      if (s.vim?.visual && (key === 'y' || key === 'Y')) yankVisual(op === '"+' || op === '"*')
+      else if (s.vim?.visual && 'dxcsp'.includes(key)) {
+        exitVisual()
+        say(E21, true)
+      }
+      return true
+    }
     if (op === 'm') {
       done()
       if (/^[a-zA-Z]$/.test(key)) vim.marks.set(key, s.pos)
@@ -390,6 +548,12 @@ export function vimKey(e: KeyboardEvent): boolean {
     open()
     vim.pending = { ...p, keys: key }
     return showPending(), true
+  }
+  if ((key === 'v' || key === 'V') && !vis) {
+    open()
+    after()
+    startVisual(key === 'V')
+    return true
   }
   if (EDIT_KEYS.has(key) || key === 'C-r') {
     open()

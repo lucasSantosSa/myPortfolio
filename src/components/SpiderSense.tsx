@@ -214,9 +214,21 @@ export function SpiderSense() {
         timer.current = setTimeout(() => setActive(null), DURATION)
       }
     }
+    // the site cursor's Vim mode starts a scene by name (:Quantum, :Spider...) or the next one (:Konami)
+    const onEgg = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      const i = id === 'next' ? next.current : scenes.findIndex((s) => s.id === id)
+      if (i < 0) return
+      next.current = (i + 1) % scenes.length
+      setActive(i)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => setActive(null), DURATION)
+    }
     window.addEventListener('keydown', onKey)
+    window.addEventListener('portfolio:egg', onEgg)
     return () => {
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('portfolio:egg', onEgg)
       clearTimeout(timer.current)
     }
   }, [])

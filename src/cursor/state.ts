@@ -47,6 +47,10 @@ export interface VimBar {
   hlsearch?: string
   /** Insert mode in the contact form, the one part of the page that can be written */
   insert?: boolean
+  /** Visual mode: where the selection started, and whether it takes whole lines (V) */
+  visual?: { anchor: CursorPos; line: boolean }
+  /** The :help window is open, with its cursor on this line (from 0) */
+  help?: number
 }
 
 export type CursorEvent =
@@ -73,6 +77,8 @@ export function cursorReducer(state: CursorState, event: CursorEvent): CursorSta
     case 'move':
       // a single click (or a key) is not enough to leave the starting state
       if (state.mode === 'start') return state
+      // a click ends Vim's Visual mode, as clicking does in Neovim
+      if (event.type === 'click' && state.vim?.visual) return { ...state, pos: event.pos, visual: false, object: undefined, vim: { ...state.vim, visual: undefined, pending: undefined } }
       return { ...state, pos: event.pos, visual: false, object: undefined }
     case 'select':
       if (event.collapsed || !event.pos) return state.visual ? { ...state, visual: false } : state

@@ -403,3 +403,28 @@ export function keywordAt(pos: CursorPos): string | undefined {
     .map((c) => charOf(c.pos))
     .join('')
 }
+
+/**
+ * `iw` / `aw` (and `iW` / `aW`) in Visual mode: the word or run of blanks under the cursor;
+ * `a` adds the blanks after it (or before it, when there are none after), as Vim does.
+ */
+export function wordObject(pos: CursorPos, big: boolean, around: boolean): { start: CursorPos; end: CursorPos } | undefined {
+  const line = lineOf(pos)
+  const i = line.findIndex((c) => samePos(c.pos, pos))
+  if (i < 0) return undefined
+  const k = cls(pos, big)
+  const run = (from: number, kind: number, dir: 1 | -1) => {
+    let j = from
+    while (line[j + dir] && cls(line[j + dir].pos, big) === kind && joined(dir === 1 ? line[j].rect : line[j + dir].rect, dir === 1 ? line[j + dir].rect : line[j].rect)) j += dir
+    return j
+  }
+  let s = run(i, k, -1)
+  let e = run(i, k, 1)
+  if (around) {
+    const next = line[e + 1]
+    if (k !== 0 && next && cls(next.pos, big) === 0) e = run(e + 1, 0, 1)
+    else if (k === 0 && next) e = run(e + 1, cls(next.pos, big), 1)
+    else if (k !== 0 && line[s - 1] && cls(line[s - 1].pos, big) === 0) s = run(s - 1, 0, -1)
+  }
+  return { start: line[s].pos, end: line[e].pos }
+}

@@ -214,7 +214,7 @@
   left: 0;
   overflow: visible;
   pointer-events: none;
-  z-index: 45;
+  z-index: 47;
   mix-blend-mode: difference;
 }
 .nvim-cursor polygon {
@@ -319,6 +319,33 @@
 }
 .nvim-more {
   color: var(--nvim-more);
+}
+/* the :help window: a split over the top half of the screen, like Neovim's */
+.nvim-help {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 50vh;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre;
+  color: var(--fg);
+}
+.nvim-help-text {
+  flex: 1;
+  overflow: hidden;
+  padding: 0 1rem;
+}
+.nvim-help-line {
+  min-height: 20px;
+}
+.nvim-help-caret {
+  display: inline-block;
+  min-width: 1ch;
 }
 .nvim-mode {
   font-weight: 700;

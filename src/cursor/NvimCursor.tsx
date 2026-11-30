@@ -6,6 +6,7 @@ import { charAt, charRect, firstCharIn, lineWordStarts, objectAt, selectionHead,
 import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { column, lineNumber, matchRects } from './motions'
 import { cursorStore } from './state'
+import { HELP_FILE, HELP_LINES } from './help'
 import { fileName, leaveInsert, reveal, vimKey, writableRegion } from './vim'
 
 /** Clicks on these act normally and never move the cursor. */
@@ -110,6 +111,8 @@ export function NvimCursor() {
       })
     }
     const onSelection = () => {
+      // Vim's Visual mode draws its own selection; it is not the reader dragging
+      if (cursorStore.get().vim?.visual) return
       const sel = document.getSelection()
       if (!sel || !sel.rangeCount) return
       if (sel.isCollapsed) return cursorStore.dispatch({ type: 'select', collapsed: true })
@@ -283,7 +286,8 @@ export function NvimCursor() {
         return
       }
       // typing a command: the cursor goes down into the command line, as it does in Neovide
-      const caret = s.vim?.cmd !== undefined ? document.querySelector('.nvim-cmd-caret') : null
+      // (and into the :help window while it is open)
+      const caret = s.vim?.cmd !== undefined ? document.querySelector('.nvim-cmd-caret') : s.vim?.help !== undefined ? document.querySelector('.nvim-help-caret') : null
       const pin = !!caret || inHeader(pos)
       if (pin !== pinnedRef.current) {
         // switching between page and window coordinates: carry the drawn block across so the glide starts where it is
@@ -353,7 +357,7 @@ export function NvimCursor() {
       mo.disconnect()
       cancelAnimationFrame(queued)
     }
-  }, [enabled, state.mode, state.pos, pathname, state.vim?.cmd, state.vim?.hlsearch])
+  }, [enabled, state.mode, state.pos, pathname, state.vim?.cmd, state.vim?.hlsearch, state.vim?.help])
 
   // --- a selected object gets a frame with handles, kept on it as the page reflows -----------
   useLayoutEffect(() => {
@@ -406,17 +410,18 @@ export function NvimCursor() {
   return createPortal(
     <>
       {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
-      {!state.visual && !state.object && !hidden && !state.vim?.insert && word.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && word.map((b, i) => (
         <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* the first letter of each word on the cursor's line is underlined, as in the logo */}
-      {!state.visual && !state.object && !hidden && !state.vim?.insert && hints.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && hints.map((b, i) => (
         <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* 'hlsearch': every match of the last search stays marked until :noh */}
       {state.vim?.hlsearch && matches.map((b, i) => (
         <div key={i} className="nvim-match" aria-hidden data-nvim-skip style={{ left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
+      {state.vim?.help !== undefined && <HelpWindow line={state.vim.help} />}
       {state.vim && <VimBarView bar={state.vim} file={fileName(pathname)} ruler={ruler} writable={!!writableRegion(state.pos)} />}
       <svg className={`nvim-cursor${moving ? '' : ' nvim-cursor-idle'}`} width="1" height="1" aria-hidden style={{ position: pinned ? 'fixed' : undefined, opacity: (hidden && state.vim?.cmd === undefined) || state.object || state.vim?.insert ? 0 : 1 }} data-nvim-skip>
         <polygon points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
@@ -476,12 +481,52 @@ function VimBarView({ bar, file, ruler, writable }: { bar: NonNullable<ReturnTyp
           </span>
         ) : bar.insert ? (
           <span className="nvim-mode">-- INSERT --</span>
+        ) : bar.visual && !message.length ? (
+          <span className="nvim-mode">{bar.visual.line ? '-- VISUAL LINE --' : '-- VISUAL --'}</span>
         ) : (
           <span className={bar.error ? 'nvim-error' : undefined}>{message[0] ?? ''}</span>
         )}
         <span className="nvim-ruler">
           <span>{bar.cmd === undefined ? (bar.aside ?? '') : ''}</span>
           <span className="nvim-showcmd">{bar.pending ?? ''}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The :help window, opened as Neovim does: a split across the top of the screen with the
+ * help file, its own status line ("[Help][RO]"), and the cursor in it until :q.
+ */
+function HelpWindow({ line }: { line: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    ref.current?.querySelector('.nvim-help-current')?.scrollIntoView({ block: 'nearest' })
+  }, [line])
+  const last = HELP_LINES.length - 1
+  const where = line === 0 ? 'Top' : line === last ? 'Bot' : `${Math.round((line * 100) / last)}%`
+  return (
+    <div className="nvim-help" data-nvim-skip aria-label="Help">
+      <div ref={ref} className="nvim-help-text">
+        {HELP_LINES.map((text, i) => (
+          <div key={i} className={`nvim-help-line${i === line ? ' nvim-help-current' : ''}`}>
+            {i === line ? (
+              <>
+                <span className="nvim-help-caret">{text[0] ?? ' '}</span>
+                {text.slice(1)}
+              </>
+            ) : (
+              text || ' '
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="nvim-row nvim-status">
+        <span className="nvim-file">{HELP_FILE} [Help][RO]</span>
+        <span className="nvim-ruler">
+          <span>{`${line + 1},1`}</span>
+          <span>{where}</span>
         </span>
       </div>
     </div>
