@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { setBootLine } from './bootState'
 import { prefersReducedMotion } from './motion'
 
@@ -9,8 +10,9 @@ import { prefersReducedMotion } from './motion'
  *
  * The page builds top to bottom only as far as the window shows, a whole window's height
  * taking one second; scrolling further builds more at the same speed. What is built stays
- * built when scrolling back, until the next reload. Navigating inside the site never runs it.
- * A key or a click while it types finishes it at once; with reduced motion it never runs.
+ * built when scrolling back, until the next reload. The first visit to each other portfolio
+ * page (not the easter eggs) prints that page the same way, below the header. A key or a
+ * click while the command types finishes it at once; with reduced motion it never runs.
  */
 const COMMAND = 'whoami'
 /** One window height of page builds in this long */
@@ -20,10 +22,33 @@ const LINE_PX = 24
 
 type Stage = 'idle' | 'typing' | 'enter' | 'build' | 'gone'
 
+/** The site's own pages, which print on their first visit (the easter eggs are overlays, not routes) */
+const isPortfolioPage = (path: string) => ['/', '/experience', '/projects'].includes(path) || path.startsWith('/projects/')
+
 export function BootIntro() {
   const [stage, setStage] = useState<Stage>(() => (prefersReducedMotion() ? 'gone' : 'idle'))
   const [typed, setTyped] = useState(0)
   const cover = useRef<HTMLDivElement>(null)
+  // a page printing after an in-site navigation: builds from below the header; key restarts it
+  const [pageBuild, setPageBuild] = useState<{ key: number; top: number } | null>(null)
+  const { pathname } = useLocation()
+  const visited = useRef<Set<string> | null>(null)
+
+  // first visit to a portfolio page in this load: cover it at once (before it paints), then print it
+  useLayoutEffect(() => {
+    if (!visited.current) {
+      visited.current = new Set([pathname]) // the page the site was opened on prints with whoami
+      return
+    }
+    if (visited.current.has(pathname) || !isPortfolioPage(pathname) || prefersReducedMotion()) {
+      setPageBuild(null)
+      return
+    }
+    visited.current.add(pathname)
+    if (stage !== 'gone') setStage('gone') // navigated while whoami still typed or printed: that page is gone anyway
+    setBootLine({ typed: COMMAND, caret: false })
+    setPageBuild((b) => ({ key: (b?.key ?? 0) + 1, top: document.querySelector('header')?.getBoundingClientRect().bottom ?? 0 }))
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the command line lives at the top of the page (Layout), above the cover that hides the rest
   useLayoutEffect(() => {
@@ -48,15 +73,25 @@ export function BootIntro() {
   // up. Above it, images and lines simply appear; text types itself out word by word, like a
   // streamed reply (the text stays in place, only painted transparent until typed, so nothing
   // in the layout moves)
+  const building = pageBuild ? `page${pageBuild.key}` : stage === 'build' ? 'boot' : null
   useEffect(() => {
-    if (stage !== 'build') return
-    let built = cmdBottom() + window.scrollY // page y the site is built down to (from below the command)
+    if (!building) return
+    const fromPage = building !== 'boot'
+    // the boot builds from below the command line; a new page from below the (already built) header.
+    // A new page waits a frame so the layout's scroll to the top has happened.
+    let built = 0 // page y the site is built down to
     let last = performance.now()
     let frame = 0
-    let headerBuilt = false
+    let headerBuilt = fromPage
     const header = document.querySelector('header')
-    const typing = hideText()
+    let typing: ReturnType<typeof hideText> = null
+    let started = false
     const tick = (now: number) => {
+      if (!started) {
+        started = true
+        built = fromPage ? window.scrollY + (header?.getBoundingClientRect().bottom ?? 0) : cmdBottom() + window.scrollY
+        typing = hideText(fromPage ? header : null)
+      }
       const speed = window.innerHeight / BUILD_MS_PER_SCREEN
       const target = window.scrollY + window.innerHeight
       built = Math.min(Math.max(built, target), built + speed * (now - last))
@@ -69,7 +104,7 @@ export function BootIntro() {
         cover.current.style.zIndex = headerBuilt ? '39' : '80'
       }
       const typingDone = typing?.step(shown, now) ?? true
-      if (built >= document.documentElement.scrollHeight && typingDone) return setStage('gone')
+      if (built >= document.documentElement.scrollHeight && typingDone) return fromPage ? setPageBuild(null) : setStage('gone')
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -77,7 +112,7 @@ export function BootIntro() {
       cancelAnimationFrame(frame)
       typing?.done()
     }
-  }, [stage])
+  }, [building])
 
   // a key or a click before the build starts: done, everything built (once building, keys
   // and the wheel scroll as usual, and the build follows)
@@ -95,8 +130,8 @@ export function BootIntro() {
     }
   }, [stage === 'gone' || stage === 'build']) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (stage === 'gone') return null
-  return <div ref={cover} className="boot" aria-hidden />
+  if (stage === 'gone' && !pageBuild) return null
+  return <div ref={cover} className="boot" style={pageBuild ? { top: pageBuild.top, zIndex: 39 } : undefined} aria-hidden />
 }
 
 /** Bottom of the command line in the window (0 before it is drawn) */
@@ -111,7 +146,7 @@ const typeMs = (chars: number) => Math.min(450, Math.max(90, chars * 5))
  * highlight shrinking from the front. No DOM change at all, so React's text is never touched.
  * Returns null where the browser has no CSS highlights; the build line alone then shows text.
  */
-function hideText() {
+function hideText(skip: Element | null) {
   const registry = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights
   const HighlightCtor = (window as unknown as { Highlight?: new (...r: Range[]) => Set<Range> }).Highlight
   const root = document.getElementById('root')
@@ -119,7 +154,7 @@ function hideText() {
   const pieces: { node: Text; range: Range; top: number; start: number }[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
-    if (!n.data.trim() || n.parentElement?.closest('.boot-cmd, .sr-only, script, style')) continue
+    if (!n.data.trim() || n.parentElement?.closest('.boot-cmd, .sr-only, script, style') || skip?.contains(n)) continue
     const range = document.createRange()
     range.selectNodeContents(n)
     const r = range.getBoundingClientRect()
