@@ -636,3 +636,6 @@
   border: 2px solid #d4af37;
   background: #fff;
 }
+/* the music credit CC BY 4.0 asks for, kept readable under the player */
+.radio-credit { padding: 3px 6px 5px; font: 9px/1.4 Verdana, sans-serif; color: #ddd; background: #1d1d26; }
+.radio-credit a { color: #0ff; text-decoration: underline; }

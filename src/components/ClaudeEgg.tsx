@@ -25,8 +25,11 @@ const VERBS = [
 ];
 const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
 const THINK_MS = 6000;
-/** The radio's stream: SomaFM Groove Salad, a listener-supported internet station */
-const RADIO_STREAM = "https://ice1.somafm.com/groovesalad-128-mp3";
+/**
+ * What the radio plays: "Monkeys Spinning Monkeys" by Kevin MacLeod (incompetech.com),
+ * licensed CC BY 4.0, so it can be hosted here as long as the credit below stays visible.
+ */
+const RADIO_TRACK = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/media/eggs/monkeys-spinning-monkeys.mp3`;
 /** The GIF under the player (Lucas's pick); it only loads once the page is opened */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const RADIO_GIF = `${BASE}/media/eggs/roi.gif`;
@@ -87,13 +90,13 @@ function DialUpGif() {
 
 /**
  * The station's player: an original, deliberately bad early-2000s media player skin (no real
- * product's look), playing the stream with a fake spectrum and a scrolling display.
+ * product's look), playing its track on a loop with a fake spectrum and a scrolling display.
  */
 function RadioPlayer() {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState(
-    "RADIO ON THE INTERNET *** 128kbps *** STEREO(ish)",
+    "RADIO ON THE INTERNET *** 128kbps *** STEREO(ish) *** PRESS PLAY",
   );
   const [volume, setVolume] = useState(0.8);
   const play = () => {
@@ -104,7 +107,9 @@ function RadioPlayer() {
     a.play().then(
       () => (
         setPlaying(true),
-        setStatus("NOW PLAYING: RADIO ON THE INTERNET *** 128kbps *** LIVE")
+        setStatus(
+          "NOW PLAYING: IMAGINE THIS IS YOUR FAVORITE SONG... *** 128kbps *** LIVE",
+        )
       ),
       () => setStatus("ERROR 404: RADIO NOT FOUND ON THE INTERNET"),
     );
@@ -181,7 +186,21 @@ function RadioPlayer() {
           </label>
         </div>
       </div>
-      <audio ref={audio} preload="none" src={RADIO_STREAM} />
+      <audio ref={audio} preload="none" loop src={RADIO_TRACK} />
+      <div className="radio-credit">
+        Music: "Monkeys Spinning Monkeys" Kevin MacLeod (
+        <a href="https://incompetech.com" target="_blank" rel="noreferrer">
+          incompetech.com
+        </a>
+        ), licensed under{" "}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Creative Commons: By Attribution 4.0
+        </a>
+      </div>
     </div>
   );
 }
