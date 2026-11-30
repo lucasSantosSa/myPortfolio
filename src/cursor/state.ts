@@ -49,6 +49,8 @@ export interface VimBar {
   insert?: boolean
   /** Visual mode: where the selection started, and whether it takes whole lines (V) */
   visual?: { anchor: CursorPos; line: boolean }
+  /** The pretend edit in the read-only page (ghost.ts): how much is typed, and whether it is deleting itself */
+  ghost?: { len: number; deleting: boolean }
   /** The :help window is open, with its cursor on this line (from 0) */
   help?: number
 }

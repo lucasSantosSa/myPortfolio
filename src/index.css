@@ -430,3 +430,11 @@
   .prose-lite a { @apply underline underline-offset-2 hover:text-accent-600 dark:hover:text-accent-400; }
   .prose-lite strong { @apply font-semibold text-fg; }
 }
+
+/* the pretend edit in the read-only page (ghost.ts): Neovim's error undercurl (DiagnosticUnderlineError) */
+.nvim-ghost {
+  white-space: pre-wrap;
+  text-decoration: underline wavy var(--nvim-error);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.2em;
+}

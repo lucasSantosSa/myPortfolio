@@ -6,6 +6,7 @@
  * E212 for :w!. Motions move the cursor; :q quits back to the cursor's starting state.
  */
 import { charRect, comparePos, stepChar, stepLine } from './dom'
+import { startGhost } from './ghost'
 import { EGG_COMMANDS, HELP_LINES } from './help'
 import * as m from './motions'
 import { cursorStore, type CursorPos, type VimBar } from './state'
@@ -560,6 +561,8 @@ export function vimKey(e: KeyboardEvent): boolean {
     after()
     // the contact form is the page's one writable part: there these keys start Insert mode
     if (INSERT_KEYS.has(key) && insertInto(s.pos, key)) return true
+    // anywhere else they let the visitor type anyway, into an edit that deletes itself (ghost.ts)
+    if (INSERT_KEYS.has(key) && startGhost(s.pos, key)) return true
     return say(E21, true), true
   }
 

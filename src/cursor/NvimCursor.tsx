@@ -7,6 +7,7 @@ import { boxCorners, planSmear, smearAt, type Box, type Point } from './smear'
 import { column, lineNumber, matchRects } from './motions'
 import { cursorStore } from './state'
 import { HELP_FILE, HELP_LINES } from './help'
+import { ghostActive, ghostCaret, ghostKey } from './ghost'
 import { fileName, leaveInsert, reveal, vimKey, writableRegion } from './vim'
 
 /** Clicks on these act normally and never move the cursor. */
@@ -147,6 +148,11 @@ export function NvimCursor() {
     let want: { x: number; from: unknown } | null = null
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
+      // the pretend edit in the read-only page takes the keys while it is on (ghost.ts)
+      if (ghostActive()) {
+        if (ghostKey(e)) e.preventDefault()
+        return
+      }
       // Esc leaves Insert mode in the contact form, back to Normal mode on the field's label
       if (e.key === 'Escape' && cursorStore.get().vim?.insert) {
         const field = document.activeElement
@@ -301,7 +307,10 @@ export function NvimCursor() {
       const found = hl ? toPage(matchRects(hl)) : []
       setMatches((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found))
       const c = caret?.getBoundingClientRect()
-      const box = c ? { left: c.left, top: c.top, width: c.width, height: c.height } : targetBox(pos, pin)
+      // during the pretend edit the cursor is Insert mode's thin bar after the typed text
+      const g = s.vim?.ghost ? ghostCaret() : undefined
+      const o = offset(pin)
+      const box = c ? { left: c.left, top: c.top, width: c.width, height: c.height } : g ? { ...g, left: g.left + o.x, top: g.top + o.y } : targetBox(pos, pin)
       if (!box) return
       const words = caret ? [] : toPage(wordRects(pos), pin)
       const starts = caret ? [] : toPage(lineWordStarts(pos), pin)
@@ -357,7 +366,7 @@ export function NvimCursor() {
       mo.disconnect()
       cancelAnimationFrame(queued)
     }
-  }, [enabled, state.mode, state.pos, pathname, state.vim?.cmd, state.vim?.hlsearch, state.vim?.help])
+  }, [enabled, state.mode, state.pos, pathname, state.vim?.cmd, state.vim?.hlsearch, state.vim?.help, state.vim?.ghost])
 
   // --- a selected object gets a frame with handles, kept on it as the page reflows -----------
   useLayoutEffect(() => {
@@ -410,11 +419,11 @@ export function NvimCursor() {
   return createPortal(
     <>
       {/* the word highlight steps aside while text or an object is selected, so the selection reads on its own */}
-      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && word.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && !state.vim?.ghost && word.map((b, i) => (
         <div key={i} className="nvim-word" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* the first letter of each word on the cursor's line is underlined, as in the logo */}
-      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && hints.map((b, i) => (
+      {!state.visual && !state.object && !hidden && !state.vim?.insert && !state.vim?.visual && !state.vim?.ghost && hints.map((b, i) => (
         <div key={i} className="nvim-hint" aria-hidden data-nvim-skip style={{ position: pinned ? 'fixed' : undefined, left: b.left, top: b.top, width: b.width, height: b.height }} />
       ))}
       {/* 'hlsearch': every match of the last search stays marked until :noh */}
@@ -479,7 +488,7 @@ function VimBarView({ bar, file, ruler, writable }: { bar: NonNullable<ReturnTyp
             {bar.cmd}
             <span className="nvim-cmd-caret"> </span>
           </span>
-        ) : bar.insert ? (
+        ) : bar.insert || (bar.ghost && !bar.ghost.deleting) ? (
           <span className="nvim-mode">-- INSERT --</span>
         ) : bar.visual && !message.length ? (
           <span className="nvim-mode">{bar.visual.line ? '-- VISUAL LINE --' : '-- VISUAL --'}</span>
