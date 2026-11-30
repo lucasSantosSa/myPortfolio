@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from "react";
 
 /**
  * The `:Claude` easter egg: a pretend chat in a terminal. Whatever the visitor types comes out
@@ -6,87 +6,212 @@ import { useEffect, useRef, useState } from 'react'
  * a few seconds and answers with a link to 127.0.0.1, and Enter opens that "site": a bare page
  * with an internet radio player. Esc closes it at any point.
  */
-const PROMPT = 'Claude, please make a billion dollar idea overnight, from scratch, make no mistakes.'
-const ANSWER = 'Done! you can access it through the link: 127.0.0.1 (press enter to open)'
+const PROMPT =
+  "Claude, please make a billion dollar idea overnight, from scratch, make no mistakes.";
+const ANSWER =
+  "Done! you can access it through the link: 127.0.0.1 (press enter to open)";
 /** Words the spinner cycles through while it "thinks" */
-const VERBS = ['Thinking', 'Disrupting', 'Ideating', 'Pivoting', 'Synergizing', 'Raising a seed round', 'Scaling', 'Monetizing', 'Shipping', 'Hallucinating responsibly']
-const GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
-const THINK_MS = 6000
+const VERBS = [
+  "Thinking",
+  "Disrupting",
+  "Ideating",
+  "Pivoting",
+  "Synergizing",
+  "Raising a seed round",
+  "Scaling",
+  "Monetizing",
+  "Shipping",
+  "Hallucinating responsibly",
+];
+const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
+const THINK_MS = 6000;
 /** The radio's stream: SomaFM Groove Salad, a listener-supported internet station */
-const RADIO_STREAM = 'https://ice1.somafm.com/groovesalad-128-mp3'
+const RADIO_STREAM = "https://ice1.somafm.com/groovesalad-128-mp3";
 /**
  * The GIF under the player, embedded from its GIF host (Giphy or Tenor embed URL) so the
  * footage itself never lives in this repo. Empty shows a placeholder.
  */
-const RADIO_GIF_EMBED = ''
+const RADIO_GIF_EMBED = "";
 
-type Phase = 'typing' | 'thinking' | 'answering' | 'done' | 'site'
+/**
+ * The station's player: an original, deliberately bad early-2000s media player skin (no real
+ * product's look), playing the stream with a fake spectrum and a scrolling display.
+ */
+function RadioPlayer() {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [status, setStatus] = useState(
+    "RADIO ON THE INTERNET *** 128kbps *** STEREO(ish)",
+  );
+  const [volume, setVolume] = useState(0.8);
+  const play = () => {
+    const a = audio.current;
+    if (!a) return;
+    a.volume = volume;
+    setStatus("BUFFERING... PLEASE DO NOT TOUCH THE MODEM");
+    a.play().then(
+      () => (
+        setPlaying(true),
+        setStatus("NOW PLAYING: RADIO ON THE INTERNET *** 128kbps *** LIVE")
+      ),
+      () => setStatus("ERROR 404: RADIO NOT FOUND ON THE INTERNET"),
+    );
+  };
+  const stop = (pause: boolean) => {
+    const a = audio.current;
+    if (!a) return;
+    a.pause();
+    if (!pause) a.currentTime = 0;
+    setPlaying(false);
+    setStatus(
+      pause ? "*** PAUSED *** (THE INTERNET IS STILL ON)" : "*** STOPPED ***",
+    );
+  };
+  return (
+    <div className="radio" role="group" aria-label="Radio player">
+      <div className="radio-title">
+        <span>~*~ RaDiO-MaTiC 2000 PRO ~*~</span>
+        <span aria-hidden>_ □ x</span>
+      </div>
+      <div className="radio-body">
+        <div className="radio-lcd">
+          <div className="radio-time">{playing ? "▶ LIVE" : "■ 00:00"}</div>
+          <div className="radio-scroll" aria-live="polite">
+            <span>{status}</span>
+          </div>
+          <div
+            className={`radio-bars${playing ? " radio-bars-on" : ""}`}
+            aria-hidden
+          >
+            {Array.from({ length: 14 }, (_, i) => (
+              <i key={i} style={{ animationDelay: `${(i * 137) % 600}ms` }} />
+            ))}
+          </div>
+        </div>
+        <div className="radio-buttons">
+          <button
+            type="button"
+            onClick={() => setStatus("ERROR: THERE IS ONLY ONE (1) STATION")}
+            aria-label="Previous"
+          >
+            |◀◀
+          </button>
+          <button type="button" onClick={play} aria-label="Play">
+            ▶
+          </button>
+          <button type="button" onClick={() => stop(true)} aria-label="Pause">
+            ❚❚
+          </button>
+          <button type="button" onClick={() => stop(false)} aria-label="Stop">
+            ■
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatus("ERROR: THERE IS ONLY ONE (1) STATION")}
+            aria-label="Next"
+          >
+            ▶▶|
+          </button>
+          <label className="radio-vol">
+            VOL
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVolume(v);
+                if (audio.current) audio.current.volume = v;
+              }}
+            />
+          </label>
+        </div>
+      </div>
+      <audio ref={audio} preload="none" src={RADIO_STREAM} />
+    </div>
+  );
+}
+
+type Phase = "typing" | "thinking" | "answering" | "done" | "site";
 
 export function ClaudeEgg() {
-  const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState(0)
-  const [phase, setPhase] = useState<Phase>('typing')
-  const [tick, setTick] = useState(0)
-  const [answer, setAnswer] = useState(0)
-  const started = useRef(0)
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState(0);
+  const [phase, setPhase] = useState<Phase>("typing");
+  const [tick, setTick] = useState(0);
+  const [answer, setAnswer] = useState(0);
+  const started = useRef(0);
 
   useEffect(() => {
     const onEgg = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== 'claude') return
-      setTyped(0)
-      setAnswer(0)
-      setPhase('typing')
-      setOpen(true)
-    }
-    window.addEventListener('portfolio:egg', onEgg)
-    return () => window.removeEventListener('portfolio:egg', onEgg)
-  }, [])
+      if ((e as CustomEvent<string>).detail !== "claude") return;
+      setTyped(0);
+      setAnswer(0);
+      setPhase("typing");
+      setOpen(true);
+    };
+    window.addEventListener("portfolio:egg", onEgg);
+    return () => window.removeEventListener("portfolio:egg", onEgg);
+  }, []);
 
   // the chat takes every key while it is open, before the site cursor and Vim see them
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || (e.ctrlKey && e.key !== 'c')) return // browser shortcuts keep working
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      if (e.key === 'Escape' || (e.ctrlKey && e.key === 'c')) return setOpen(false)
-      if (phase === 'typing') {
-        if (e.key === 'Enter') {
+      if (e.metaKey || (e.ctrlKey && e.key !== "c")) return; // browser shortcuts keep working
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === "Escape" || (e.ctrlKey && e.key === "c"))
+        return setOpen(false);
+      if (phase === "typing") {
+        if (e.key === "Enter") {
           if (typed >= PROMPT.length) {
-            started.current = performance.now()
-            setPhase('thinking')
+            started.current = performance.now();
+            setPhase("thinking");
           }
-        } else if (e.key === 'Backspace') setTyped((n) => Math.max(0, n - 1))
-        else if (e.key.length === 1) setTyped((n) => Math.min(PROMPT.length, n + 1))
-      } else if (phase === 'done' && e.key === 'Enter') setPhase('site')
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [open, phase, typed])
+        } else if (e.key === "Backspace") setTyped((n) => Math.max(0, n - 1));
+        else if (e.key.length === 1)
+          setTyped((n) => Math.min(PROMPT.length, n + 1));
+      } else if (phase === "done" && e.key === "Enter") setPhase("site");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, phase, typed]);
 
   // thinking: the spinner turns and the words change, then the answer streams in
   useEffect(() => {
-    if (!open || (phase !== 'thinking' && phase !== 'answering')) return
+    if (!open || (phase !== "thinking" && phase !== "answering")) return;
     const id = window.setInterval(() => {
-      setTick((t) => t + 1)
-      if (phase === 'thinking' && performance.now() - started.current >= THINK_MS) setPhase('answering')
-      if (phase === 'answering')
+      setTick((t) => t + 1);
+      if (
+        phase === "thinking" &&
+        performance.now() - started.current >= THINK_MS
+      )
+        setPhase("answering");
+      if (phase === "answering")
         setAnswer((n) => {
-          const next = Math.min(ANSWER.length, n + 6)
-          if (next === ANSWER.length) setPhase('done')
-          return next
-        })
-    }, 110)
-    return () => window.clearInterval(id)
-  }, [open, phase])
+          const next = Math.min(ANSWER.length, n + 6);
+          if (next === ANSWER.length) setPhase("done");
+          return next;
+        });
+    }, 110);
+    return () => window.clearInterval(id);
+  }, [open, phase]);
 
-  if (!open) return null
-  const seconds = Math.floor((performance.now() - started.current) / 1000)
-  const verb = VERBS[Math.floor(tick / 11) % VERBS.length]
+  if (!open) return null;
+  const seconds = Math.floor((performance.now() - started.current) / 1000);
+  const verb = VERBS[Math.floor(tick / 11) % VERBS.length];
 
-  if (phase === 'site')
+  if (phase === "site")
     return (
-      <div className="claude-egg" data-nvim-skip role="dialog" aria-label="127.0.0.1">
+      <div
+        className="claude-egg"
+        data-nvim-skip
+        role="dialog"
+        aria-label="127.0.0.1"
+      >
         <div className="claude-browser">
           <div className="claude-browser-bar">
             <span className="claude-browser-dots" aria-hidden>
@@ -95,56 +220,96 @@ export function ClaudeEgg() {
               <i />
             </span>
             <span className="claude-browser-url">127.0.0.1</span>
-            <button type="button" className="claude-browser-close" onClick={() => setOpen(false)} aria-label="Close">
+            <button
+              type="button"
+              className="claude-browser-close"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+            >
               ×
             </button>
           </div>
           <div className="claude-site">
+            <div className="claude-marquee" aria-hidden>
+              <span>
+                *~*~ WELCOME 2 THE FUTURE OF MUSIC ~*~* NOW STREAMING LIVE ON
+                THE INFORMATION SUPERHIGHWAY *~*~ 100% ONLINE ~*~*
+              </span>
+            </div>
             <h1>Radio. On the internet.</h1>
-            <p>The billion dollar idea. Press play.</p>
-            <audio controls preload="none" src={RADIO_STREAM}>
-              Your browser cannot play the radio.
-            </audio>
+            <p className="claude-site-sub">
+              The billion dollar idea!!! Press play!!!
+            </p>
+            <RadioPlayer />
             {RADIO_GIF_EMBED ? (
-              <iframe src={RADIO_GIF_EMBED} title="Radio on the internet" width="480" height="270" allowFullScreen />
+              <iframe
+                src={RADIO_GIF_EMBED}
+                title="Radio on the internet"
+                width="480"
+                height="270"
+                allowFullScreen
+              />
             ) : (
               <div className="claude-gif-slot">GIF goes here</div>
             )}
-            <p className="claude-site-foot">Best viewed in Netscape Navigator. You are visitor #000001.</p>
+            <p className="claude-site-foot">
+              Best viewed in 800x600 with Netscape Navigator 4.0
+              <br />
+              You are visitor # <span className="claude-counter">0000001</span>
+            </p>
           </div>
         </div>
       </div>
-    )
+    );
 
   return (
-    <div className="claude-egg" data-nvim-skip role="dialog" aria-label="Chat with Claude">
+    <div
+      className="claude-egg"
+      data-nvim-skip
+      role="dialog"
+      aria-label="Chat with Claude"
+    >
       <div className="claude-term">
         <div className="claude-welcome">
           <span className="claude-accent">✻</span> Welcome to <b>Claude</b>
           <div className="claude-dim">Type anything. Esc to leave.</div>
         </div>
-        {phase !== 'typing' && <div className="claude-user">&gt; {PROMPT}</div>}
-        {phase === 'thinking' && (
+        {phase !== "typing" && <div className="claude-user">&gt; {PROMPT}</div>}
+        {phase === "thinking" && (
           <div className="claude-accent">
-            {GLYPHS[tick % GLYPHS.length]} {verb}… <span className="claude-dim">({seconds}s · ↑ {(seconds * 1.7 + (tick % 11) / 10).toFixed(1)}k tokens · esc to interrupt)</span>
+            {GLYPHS[tick % GLYPHS.length]} {verb}…{" "}
+            <span className="claude-dim">
+              ({seconds}s · ↑ {(seconds * 1.7 + (tick % 11) / 10).toFixed(1)}k
+              tokens · esc to interrupt)
+            </span>
           </div>
         )}
-        {(phase === 'answering' || phase === 'done') && (
+        {(phase === "answering" || phase === "done") && (
           <div className="claude-answer">
             <span className="claude-dot">⏺</span> {ANSWER.slice(0, answer)}
           </div>
         )}
-        {phase === 'typing' ? (
+        {phase === "typing" ? (
           <div className="claude-input">
             &gt; {PROMPT.slice(0, typed)}
             <span className="claude-caret"> </span>
-            {typed === 0 && <span className="claude-dim">Try "make me rich"</span>}
+            {typed === 0 && (
+              <span className="claude-dim">Try "make me rich"</span>
+            )}
           </div>
         ) : (
           <div className="claude-input claude-dim">&gt; </div>
         )}
-        <div className="claude-dim claude-hint">{phase === 'typing' ? (typed >= PROMPT.length ? 'enter to send' : '? for shortcuts') : phase === 'done' ? 'enter to open the link' : ''}</div>
+        <div className="claude-dim claude-hint">
+          {phase === "typing"
+            ? typed >= PROMPT.length
+              ? "enter to send"
+              : "? for shortcuts"
+            : phase === "done"
+              ? "enter to open the link"
+              : ""}
+        </div>
       </div>
     </div>
-  )
+  );
 }
