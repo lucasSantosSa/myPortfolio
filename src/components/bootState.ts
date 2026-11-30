@@ -13,6 +13,9 @@ export interface BootLine {
 let line: BootLine | null = null
 const listeners = new Set<() => void>()
 
+/** The command line now, outside React */
+export const getBootLine = () => line
+
 export function setBootLine(value: BootLine | null) {
   line = value
   listeners.forEach((l) => l())

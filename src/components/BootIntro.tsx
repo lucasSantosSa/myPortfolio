@@ -107,6 +107,10 @@ export function BootIntro() {
       }
       const speed = window.innerHeight / BUILD_MS_PER_SCREEN
       const target = window.scrollY + window.innerHeight
+      // a jump far down (a section link, the End key) starts the line at the top of the view,
+      // rather than leaving the screen blank while it runs down the page above
+      const viewTop = window.scrollY + (header?.getBoundingClientRect().bottom ?? 0)
+      if (viewTop > built) built = viewTop
       built = Math.min(Math.max(built, target), built + speed * (now - last))
       last = now
       const shown = Math.floor(built / LINE_PX) * LINE_PX

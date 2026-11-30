@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { site } from '../content/load'
 import { whatsappLink } from '../lib/format'
 import { NvimCursor } from '../cursor/NvimCursor'
 import { cursorStore } from '../cursor/state'
 import { BootIntro } from './BootIntro'
-import { useBootLine } from './bootState'
+import { getBootLine, useBootLine } from './bootState'
 import { ClaudeEgg } from './ClaudeEgg'
 import { SpiderSense } from './SpiderSense'
 
@@ -103,9 +103,20 @@ export function Layout() {
   useWindowFocusClass()
   const { pathname, hash } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const navigate = useNavigate()
+  const firstLoad = useRef(true)
 
   useEffect(() => {
     setMenuOpen(false)
+    const first = firstLoad.current
+    firstLoad.current = false
+    // a fresh load with the whoami intro starts at the top like a new terminal, even when the
+    // address still ends in a section (#contact from an earlier click): drop it
+    if (hash && first && getBootLine()) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      navigate({ pathname, search: location.search }, { replace: true })
+      return
+    }
     if (hash) {
       // wait a frame so the target section exists after a route change
       requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView())
