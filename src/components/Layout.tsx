@@ -4,6 +4,7 @@ import { site } from '../content/load'
 import { whatsappLink } from '../lib/format'
 import { NvimCursor } from '../cursor/NvimCursor'
 import { cursorStore } from '../cursor/state'
+import { ClaudeEgg } from './ClaudeEgg'
 import { SpiderSense } from './SpiderSense'
 
 function ThemeToggle() {
@@ -115,6 +116,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <SpiderSense />
+      <ClaudeEgg />
       <NvimCursor />
       <a href="#main" className="btn-primary sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60]">
         Skip to content
