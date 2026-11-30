@@ -598,3 +598,23 @@
 .radio-buttons button:active { border-style: inset; }
 .radio-vol { display: flex; align-items: center; gap: 3px; margin-left: auto; color: #ff0; font: bold 9px Verdana, sans-serif; }
 .radio-vol input { width: 70px; accent-color: #f0f; }
+/* the Tres Commas banner ad on the radio page: original copy and CSS, in the spirit of a 1999 banner */
+.tequila-ad {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 8px;
+  background: linear-gradient(135deg, #1a1200, #3d2c00 45%, #1a1200);
+  border: 4px ridge #d4af37;
+  color: #f5d76e;
+  font-family: Impact, 'Arial Black', sans-serif;
+  cursor: pointer;
+}
+.tequila-ad-tag { align-self: flex-start; font: 9px Verdana, sans-serif; color: #bbb; letter-spacing: 1px; }
+.tequila-ad-name { font-size: 26px; letter-spacing: 2px; text-shadow: 2px 2px 0 #000, 0 0 10px #d4af37; }
+.tequila-ad-commas { color: #fff; }
+.tequila-ad-copy { font: italic 14px 'Times New Roman', serif; color: #fff; }
+.tequila-ad-cta { font: bold 13px Verdana, sans-serif; color: #f00; background: #ff0; padding: 1px 6px; animation: claude-blink 0.8s steps(1) infinite; }
+.tequila-ad-legal { font: 9px Verdana, sans-serif; color: #999; }

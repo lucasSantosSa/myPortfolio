@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 const PROMPT =
   "Claude, please make a billion dollar idea overnight, from scratch, make no mistakes.";
 const ANSWER =
-  "Done! you can access it through the link: 127.0.0.1 (press enter to open)";
+  "Done! Generated a project with a guaranteed ROI of $1,000,000,000. You can access it through the link: 127.0.0.1 (press enter to open)";
 /** Words the spinner cycles through while it "thinks" */
 const VERBS = [
   "Thinking",
@@ -134,6 +134,34 @@ function RadioPlayer() {
   );
 }
 
+/** A 90s banner ad for the show's fictional tequila: our own copy and CSS, no art from the show. */
+function TequilaAd() {
+  const [clicked, setClicked] = useState(false);
+  return (
+    <button
+      type="button"
+      className="tequila-ad"
+      onClick={() => setClicked(true)}
+    >
+      <span className="tequila-ad-tag">ADVERTISEMENT</span>
+      <span className="tequila-ad-name">
+        TRES COMMAS <span className="tequila-ad-commas">,,,</span> TEQUILA
+      </span>
+      <span className="tequila-ad-copy">
+        {clicked
+          ? "SOLD OUT. A billionaire bought every bottle. Try again in 1,000,000,000 years."
+          : "Millionaires can't count this high. Three commas. Zero regrets."}
+      </span>
+      <span className="tequila-ad-cta">
+        {clicked ? ":(" : ">>> CLICK HERE <<<"}
+      </span>
+      <span className="tequila-ad-legal">
+        21+ only. Drink responsibly. Not a real tequila.
+      </span>
+    </button>
+  );
+}
+
 type Phase = "typing" | "thinking" | "answering" | "done" | "site";
 
 export function ClaudeEgg() {
@@ -252,6 +280,7 @@ export function ClaudeEgg() {
             ) : (
               <div className="claude-gif-slot">GIF goes here</div>
             )}
+            <TequilaAd />
             <p className="claude-site-foot">
               Best viewed in 800x600 with Netscape Navigator 4.0
               <br />
