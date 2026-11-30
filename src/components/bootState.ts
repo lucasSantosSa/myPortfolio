@@ -1,25 +1,30 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Whether the `whoami` intro ran on this page load: the logo then keeps the typed `whoami`
- * where `LS` would be, so the site looks built around the command, until the next reload.
+ * The `whoami` intro's command line (BootIntro.tsx): the text typed so far and whether the
+ * caret shows. Null when the intro did not run. After Enter the line stays above the site,
+ * which reads as the command's output, until the next reload.
  */
-let typed = false
+export interface BootLine {
+  typed: string
+  caret: boolean
+}
+
+let line: BootLine | null = null
 const listeners = new Set<() => void>()
 
-export function setBootTyped(value: boolean) {
-  if (typed === value) return
-  typed = value
+export function setBootLine(value: BootLine | null) {
+  line = value
   listeners.forEach((l) => l())
 }
 
-export function useBootTyped(): boolean {
+export function useBootLine(): BootLine | null {
   return useSyncExternalStore(
     (l) => {
       listeners.add(l)
       return () => listeners.delete(l)
     },
-    () => typed,
-    () => false,
+    () => line,
+    () => null,
   )
 }

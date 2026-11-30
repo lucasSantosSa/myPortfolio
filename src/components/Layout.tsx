@@ -5,7 +5,7 @@ import { whatsappLink } from '../lib/format'
 import { NvimCursor } from '../cursor/NvimCursor'
 import { cursorStore } from '../cursor/state'
 import { BootIntro } from './BootIntro'
-import { useBootTyped } from './bootState'
+import { useBootLine } from './bootState'
 import { ClaudeEgg } from './ClaudeEgg'
 import { SpiderSense } from './SpiderSense'
 
@@ -98,8 +98,8 @@ const links = [
 
 export function Layout() {
   const meshRef = usePixelSnap<HTMLSpanElement>()
-  // after the whoami intro the typed command stays in the logo (BootIntro.tsx)
-  const whoami = useBootTyped()
+  // the whoami intro's command line, kept above the site it "printed" (BootIntro.tsx)
+  const boot = useBootLine()
   useWindowFocusClass()
   const { pathname, hash } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -127,6 +127,15 @@ export function Layout() {
         Skip to content
       </a>
 
+      {boot && (
+        <div className="boot-cmd" aria-hidden data-nvim-skip>
+          <div className="container-page">
+            <span className="boot-dir">~/</span>
+            {boot.typed}
+            {boot.caret && <span className="boot-caret" />}
+          </div>
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="container-page flex items-center gap-6 py-3.5">
           <Link
@@ -142,7 +151,9 @@ export function Layout() {
           >
             <span ref={meshRef} className="ls-prompt" aria-hidden>
               <span className="mr-1 font-normal text-muted">~/</span>
-              <span className={`ls-word${whoami ? ' ls-word-whoami' : ''}`}>{whoami ? 'whoami' : 'LS'}</span>
+              <span className="ls-word">
+                LS
+              </span>
               {/* the cursor cell and the gap after it are real spaces, so the cursor steps through them */}
               <span className="ls-cursor" data-nvim-text>
                 {' '}

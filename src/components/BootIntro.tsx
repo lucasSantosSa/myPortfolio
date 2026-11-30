@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { setBootTyped } from './bootState'
+import { setBootLine } from './bootState'
 import { prefersReducedMotion } from './motion'
 
 /**
- * The entrance on every full page load: a blank terminal with the logo's `~/` prompt,
- * someone types `whoami` and presses Enter, and the site builds itself around the command,
- * which stays in the logo (the name beside it reads as the answer).
+ * The entrance on every full page load: a blank terminal, someone types `whoami` at a small
+ * `~/` prompt and presses Enter, and the whole site prints below that line as the command's
+ * output. The command line stays above the site until the next reload.
  *
  * The page builds top to bottom only as far as the window shows, a whole window's height
  * taking one second; scrolling further builds more at the same speed. What is built stays
@@ -23,21 +23,13 @@ type Stage = 'idle' | 'typing' | 'enter' | 'build' | 'gone'
 export function BootIntro() {
   const [stage, setStage] = useState<Stage>(() => (prefersReducedMotion() ? 'gone' : 'idle'))
   const [typed, setTyped] = useState(0)
-  const [at, setAt] = useState<{ left: number; top: number; height: number } | null>(null)
   const cover = useRef<HTMLDivElement>(null)
-  const line = useRef<HTMLDivElement>(null)
 
-  // the typed command sits exactly where the logo's word is, so the logo can take it over
+  // the command line lives at the top of the page (Layout), above the cover that hides the rest
   useLayoutEffect(() => {
-    if (stage === 'gone' || stage === 'build') return
-    const place = () => {
-      const r = document.querySelector('.ls-prompt')?.getBoundingClientRect()
-      if (r) setAt({ left: r.left, top: r.top, height: r.height })
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [stage])
+    if (stage === 'idle' || stage === 'typing') setBootLine({ typed: COMMAND.slice(0, typed), caret: true })
+    if (stage === 'build') setBootLine({ typed: COMMAND, caret: false })
+  }, [stage, typed])
 
   // typing: a person, so the gaps between keys are uneven
   useEffect(() => {
@@ -48,24 +40,22 @@ export function BootIntro() {
       if (typed < COMMAND.length) later(70 + Math.random() * 110, () => setTyped((n) => n + 1))
       else later(320, () => setStage('enter'))
     }
-    if (stage === 'enter')
-      later(90, () => {
-        // the logo now shows the command itself, in the same cells
-        setBootTyped(true)
-        setStage('build')
-      })
+    if (stage === 'enter') later(90, () => setStage('build'))
     return () => timers.forEach(clearTimeout)
   }, [stage, typed])
 
-  // building: everything below the build line stays blank; the line runs down to the bottom
-  // of the window at one window height a second, and never goes back up
+  // building: a line runs down the window at one window height a second and never goes back
+  // up. Above it, images and lines simply appear; text types itself out word by word, like a
+  // streamed reply (the text stays in place, only painted transparent until typed, so nothing
+  // in the layout moves)
   useEffect(() => {
     if (stage !== 'build') return
-    let built = 0 // page y the site is built down to
+    let built = cmdBottom() + window.scrollY // page y the site is built down to (from below the command)
     let last = performance.now()
     let frame = 0
     let headerBuilt = false
     const header = document.querySelector('header')
+    const typing = hideText()
     const tick = (now: number) => {
       const speed = window.innerHeight / BUILD_MS_PER_SCREEN
       const target = window.scrollY + window.innerHeight
@@ -78,13 +68,15 @@ export function BootIntro() {
         cover.current.style.top = `${Math.max(0, shown - window.scrollY)}px`
         cover.current.style.zIndex = headerBuilt ? '39' : '80'
       }
-      // the typed line hands over to the logo, which shows the same command in the same cells
-      if (line.current && headerBuilt) line.current.style.display = 'none'
-      if (built >= document.documentElement.scrollHeight) return setStage('gone')
+      const typingDone = typing?.step(shown, now) ?? true
+      if (built >= document.documentElement.scrollHeight && typingDone) return setStage('gone')
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      typing?.done()
+    }
   }, [stage])
 
   // a key or a click before the build starts: done, everything built (once building, keys
@@ -92,7 +84,7 @@ export function BootIntro() {
   useEffect(() => {
     if (stage === 'gone' || stage === 'build') return
     const skip = () => {
-      setBootTyped(true)
+      setBootLine({ typed: COMMAND, caret: false })
       setStage('gone')
     }
     window.addEventListener('keydown', skip, true)
@@ -104,16 +96,61 @@ export function BootIntro() {
   }, [stage === 'gone' || stage === 'build']) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (stage === 'gone') return null
-  return (
-    <>
-      <div ref={cover} className="boot" aria-hidden />
-      {at && (
-        <div ref={line} className="boot-line" style={{ left: at.left, top: at.top, height: at.height }} aria-hidden>
-          <span className="boot-dir">~/</span>
-          <span>{COMMAND.slice(0, typed)}</span>
-          <span className={`boot-caret${stage === 'idle' ? ' boot-caret-blink' : ''}`}> </span>
-        </div>
-      )}
-    </>
-  )
+  return <div ref={cover} className="boot" aria-hidden />
+}
+
+/** Bottom of the command line in the window (0 before it is drawn) */
+const cmdBottom = () => document.querySelector('.boot-cmd')?.getBoundingClientRect().bottom ?? 0
+
+/** How long one piece of text takes to type: short ones quick, long paragraphs capped */
+const typeMs = (chars: number) => Math.min(450, Math.max(90, chars * 5))
+
+/**
+ * Hides every bit of text on the page with a CSS highlight (`::highlight(boot-untyped)` paints
+ * it transparent), then types each one out once the build line passes it: word by word, the
+ * highlight shrinking from the front. No DOM change at all, so React's text is never touched.
+ * Returns null where the browser has no CSS highlights; the build line alone then shows text.
+ */
+function hideText() {
+  const registry = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights
+  const HighlightCtor = (window as unknown as { Highlight?: new (...r: Range[]) => Set<Range> }).Highlight
+  const root = document.getElementById('root')
+  if (!registry || !HighlightCtor || !root) return null
+  const pieces: { node: Text; range: Range; top: number; start: number }[] = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    if (!n.data.trim() || n.parentElement?.closest('.boot-cmd, .sr-only, script, style')) continue
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    const r = range.getBoundingClientRect()
+    if (!r.width && !r.height) continue
+    pieces.push({ node: n, range, top: r.top + window.scrollY, start: 0 })
+  }
+  const hidden = new HighlightCtor(...pieces.map((p) => p.range))
+  registry.set('boot-untyped', hidden)
+  let left = pieces.length
+  return {
+    /** Types what the build line has passed; true once every piece is typed */
+    step(builtTo: number, now: number): boolean {
+      for (const p of pieces) {
+        if (p.start < 0 || p.top >= builtTo) continue
+        if (!p.start) p.start = now
+        const text = p.node.data
+        const f = Math.min(1, (now - p.start) / typeMs(text.length))
+        let upTo = Math.floor(text.length * f)
+        // whole words, like a streamed reply
+        if (f < 1) upTo = Math.max(0, text.lastIndexOf(' ', upTo) + 1)
+        if (f >= 1 || !p.node.isConnected) {
+          hidden.delete(p.range)
+          p.start = -1
+          left--
+        } else if (upTo > 0) p.range.setStart(p.node, Math.min(upTo, text.length))
+      }
+      return left === 0
+    },
+    /** Shows all text again */
+    done() {
+      registry.delete('boot-untyped')
+    },
+  }
 }
