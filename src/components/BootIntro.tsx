@@ -50,6 +50,17 @@ export function BootIntro() {
     setPageBuild((b) => ({ key: (b?.key ?? 0) + 1, top: document.querySelector('header')?.getBoundingClientRect().bottom ?? 0 }))
   }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a fresh terminal starts at the top: no restoring the old scroll spot, and no scrolling
+  // while the command types (the page under the cover would move unseen)
+  const typingCommand = stage === 'idle' || stage === 'typing' || stage === 'enter'
+  useLayoutEffect(() => {
+    if (!typingCommand) return
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.documentElement.classList.add('boot-lock')
+    return () => document.documentElement.classList.remove('boot-lock')
+  }, [typingCommand])
+
   // the command line lives at the top of the page (Layout), above the cover that hides the rest
   useLayoutEffect(() => {
     if (stage === 'idle' || stage === 'typing') setBootLine({ typed: COMMAND.slice(0, typed), caret: true })
@@ -89,7 +100,9 @@ export function BootIntro() {
     const tick = (now: number) => {
       if (!started) {
         started = true
-        built = fromPage ? window.scrollY + (header?.getBoundingClientRect().bottom ?? 0) : cmdBottom() + window.scrollY
+        // from the top of what the window shows, so the view never waits on the page above it
+        const viewTop = window.scrollY + (header?.getBoundingClientRect().bottom ?? 0)
+        built = fromPage ? viewTop : Math.max(cmdBottom() + window.scrollY, viewTop)
         typing = hideText(fromPage ? header : null)
       }
       const speed = window.innerHeight / BUILD_MS_PER_SCREEN

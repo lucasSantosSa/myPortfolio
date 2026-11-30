@@ -110,7 +110,8 @@ export function Layout() {
       // wait a frame so the target section exists after a route change
       requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView())
     } else {
-      window.scrollTo(0, 0)
+      // instant, not the site's smooth scrolling: a new page starts at its top (and prints from there)
+      window.scrollTo({ top: 0, behavior: 'instant' })
     }
   }, [pathname, hash])
 

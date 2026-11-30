@@ -678,3 +678,5 @@
   color: transparent;
   text-shadow: none;
 }
+/* no scrolling while the whoami command types */
+html.boot-lock { overflow: hidden; }
