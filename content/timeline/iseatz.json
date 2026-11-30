@@ -7,6 +7,7 @@
   "start": "2025-10",
   "end": "2026-10",
   "summary": "Frontend work on a white-label travel booking platform used by loyalty programs: hotels, cars, flights, activities, dining, a shopping cart and trip management, served to several brands in several languages.",
+  "brief": "Travel loyalty booking platform behind American Express and IHG. Owned cart and checkout and localization across 6 locales; WCAG 2.x fixes.",
   "highlights": [
     "Was the sole frontend engineer on the company's first AI-first pilot team, working real backlog with Claude and GitHub Copilot. With engineers owning every change, the team delivered 10 to 12 story points per sprint against an 8-point baseline.",
     "Owned the shopping cart and checkout flow, and built its handling of price changes and unavailable items after offers are re-verified.",
@@ -29,10 +30,8 @@
     "Vercel",
     "Feature flags"
   ],
-  "growth": "Moved from building features to owning accessibility and the cart across a codebase many teams share, and tested how a team works AI-first.",
-  "relatedProjects": [
-    "travel-storefront-monorepo"
-  ],
+  "growth": "Moved from building features to owning the cart, checkout and localization across a codebase many teams share, and tested how a team works AI-first.",
+  "relatedProjects": [],
   "theme": {
     "preset": "travel",
     "primary": "#dc3a3a",

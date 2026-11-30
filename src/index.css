@@ -3,24 +3,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f7f7f9;
-  --bg-soft: #eef0f4;
-  --card: #ffffff;
-  --fg: #0b0d12;
-  --muted: #5b6170;
-  --line: #e2e5ec;
-  --chip: #eef0f4;
-  --glow-a: 45 212 191;
-  --glow-b: 139 92 246;
+  --bg: #f3f3f0;
+  --bg-soft: #e9e9e4;
+  --card: #f8f8f5;
+  --fg: #15171b;
+  --muted: #555961;
+  --line: #d2d3cd;
+  --chip: #e9e9e4;
+  --ink: #15171b;
+  --glow-a: 194 65 12;
+  --glow-b: 194 65 12;
+  --heat-0: #e2e2dc;
+  --heat-1: #f2c6ae;
+  --heat-2: #e3895c;
+  --heat-3: #c2410c;
+  --heat-4: #7c2a08;
 }
 .dark {
-  --bg: #07080c;
-  --bg-soft: #0c0e14;
-  --card: #10131b;
-  --fg: #eef0f6;
-  --muted: #9aa1b2;
-  --line: #1d2230;
-  --chip: #171b26;
+  --bg: #121316;
+  --bg-soft: #1a1c20;
+  --card: #16181b;
+  --fg: #ecece8;
+  --muted: #a3a6ad;
+  --line: #2b2e34;
+  --chip: #1f2125;
+  --ink: #ecece8;
+  --glow-a: 240 122 69;
+  --glow-b: 240 122 69;
+  --heat-0: #202227;
+  --heat-1: #5a2a16;
+  --heat-2: #8f3a16;
+  --heat-3: #c8531f;
+  --heat-4: #f07a45;
 }
 
 @theme inline {
@@ -31,50 +45,32 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-chip: var(--chip);
+  --color-ink: var(--ink);
 }
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --color-accent-50: #f0fdfa;
-  --color-accent-100: #ccfbf1;
-  --color-accent-200: #99f6e4;
-  --color-accent-300: #5eead4;
-  --color-accent-400: #2dd4bf;
-  --color-accent-500: #14b8a6;
-  --color-accent-600: #0d9488;
-  --color-accent-700: #0f766e;
-  --color-accent-900: #134e4a;
-  --color-violet-400: #a78bfa;
-  --color-violet-500: #8b5cf6;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo', 'IBM Plex Sans', ui-sans-serif, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-accent-50: #fdf3ee;
+  --color-accent-100: #fbe3d6;
+  --color-accent-200: #f6c2a8;
+  --color-accent-300: #f09b74;
+  --color-accent-400: #f07a45;
+  --color-accent-500: #c2410c;
+  --color-accent-600: #a8380a;
+  --color-accent-700: #8a2e08;
+  --color-accent-900: #4a1904;
 
-  --animate-aurora: aurora 18s ease-in-out infinite alternate;
-  --animate-marquee: marquee 40s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+}
 
-  @keyframes aurora {
-    0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-    50% { transform: translate3d(6%, -4%, 0) scale(1.15) rotate(20deg); }
-    100% { transform: translate3d(-4%, 6%, 0) scale(0.95) rotate(-10deg); }
-  }
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-  @keyframes detail-in {
-    from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
-    to { opacity: 1; transform: none; filter: none; }
-  }
-  @keyframes pulse-ring {
-    0% { box-shadow: 0 0 0 0 rgb(var(--glow-a) / 0.55); }
-    100% { box-shadow: 0 0 0 10px rgb(var(--glow-a) / 0); }
-  }
+@keyframes detail-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ls-blink {
+  0%, 49.99% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 @layer base {
@@ -102,127 +98,286 @@
     @apply font-display;
   }
   ::selection {
-    background: rgb(var(--glow-a) / 0.3);
+    background: rgb(var(--glow-a) / 0.25);
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent-400;
+    @apply outline-2 outline-offset-2 outline-accent-500 dark:outline-accent-400;
   }
 }
 
 /* ---------- motion ---------- */
-.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  filter: blur(6px);
-  transition:
-    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: var(--delay, 0ms);
-}
-.reveal[data-visible='true'] {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
+/* Content no longer animates in; the class stays so existing markup keeps working. */
+.reveal { opacity: 1; }
 
-.word-swap {
-  display: inline-grid;
-  vertical-align: bottom;
+/* The header's LS block: a terminal cursor that blinks by inverting. The site's one deliberate animation. */
+.ls-prompt {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+}
+/* The logo is drawn like a terminal: every character, the highlight and the cursor are whole
+   character cells (1ch wide, one line tall), with no padding between them. */
+/* The two characters before the cursor, each one cell wide */
+.ls-word {
+  display: inline-block;
+  width: round(nearest, 2ch, 1px);
+  height: round(up, 1.44em, 2px);
+  line-height: round(up, 1.44em, 2px);
+  letter-spacing: 0;
+}
+/* Cursorline: an editor's word highlight (the word or run of spaces the cursor is on or just
+   after), drawn as a dot mesh over a faint tint. It is not a selection: selections are a flat
+   accent tint (below), so the two never look alike. Shared by the logo and the live cursor. */
+.ls-word,
+.nvim-word {
+  background:
+    conic-gradient(
+      color-mix(in srgb, var(--fg) 20%, transparent) 0 25%,
+      transparent 0 50%,
+      color-mix(in srgb, var(--fg) 20%, transparent) 0 75%,
+      transparent 0
+    ) 0 0 / 2px 2px,
+    color-mix(in srgb, var(--fg) 15%, transparent);
+}
+/* Block cursor sitting just after the last character */
+.ls-cursor {
+  /* same cell height and line box as the highlighted word, so both share top, bottom and baseline */
+  display: inline-block;
+  width: round(nearest, 1ch, 1px);
+  height: round(up, 1.44em, 2px);
+  line-height: round(up, 1.44em, 2px);
+  background: var(--fg);
+  animation: ls-blink 1.06s steps(1, end) infinite;
+}
+/* Like a terminal whose window lost focus: the block turns into a still outline */
+.ls-unfocused .ls-cursor {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--fg);
+  animation: none;
+}
+/* Other matches of the word under the cursor get a faint underline, as illuminate plugins do */
+.ls-match {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+.ls-cursor,
+.ls-gap {
+  white-space: pre;
+}
+/* the gap before the name: one more space cell */
+.ls-gap {
+  display: inline-block;
+  width: round(nearest, 1ch, 1px);
+}
+/* ---------- site-wide Neovim cursor (src/cursor) ---------- */
+/* Once the cursor is live it leaves the logo, taking its cursorline and word matches with it */
+.nvim-live .ls-cursor {
+  visibility: hidden;
+}
+.nvim-live .ls-word {
+  background: none;
+}
+/* The live cursor's word highlight, one box per line the word covers */
+.nvim-word {
+  position: absolute;
+  pointer-events: none;
+  z-index: 44;
+}
+.nvim-live .ls-match {
+  text-decoration: none;
+}
+/* First-letter hints on the cursor's line: the same faint underline the logo puts under L and S,
+   drawn just below the character's glyph box */
+.nvim-hint {
+  position: absolute;
+  pointer-events: none;
+  z-index: 44;
+}
+.nvim-hint::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+/* An inverting block, like reverse video: white + difference flips whatever is underneath */
+.nvim-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 47;
+  mix-blend-mode: difference;
+}
+.nvim-cursor polygon {
+  fill: #fff;
+}
+.nvim-cursor-idle polygon {
+  animation: ls-blink 1.06s steps(1, end) infinite;
+}
+.ls-unfocused .nvim-cursor polygon {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  animation: none;
+}
+/* A selected object (photo, chart, video), drawn like a locked picture in an office app: a thin
+   frame, small square corner marks instead of sizing handles, no rotate handle, and a padlock
+   tab on the top-right corner. It sits under the sticky header (z 40) so it scrolls beneath it. */
+.nvim-object {
+  position: absolute;
+  pointer-events: none;
+  z-index: 39;
+  outline: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+}
+.nvim-corner {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: color-mix(in srgb, var(--fg) 55%, var(--bg));
+}
+.nvim-corner-nw { left: 0; top: 0; }
+.nvim-corner-ne { left: 100%; top: 0; }
+.nvim-corner-se { left: 100%; top: 100%; }
+.nvim-corner-sw { left: 0; top: 100%; }
+.nvim-lock {
+  position: absolute;
+  right: -1px;
+  bottom: 100%;
+  margin-bottom: 4px;
+  padding: 2px;
+  box-sizing: content-box;
+  background: var(--bg);
+  outline: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+  fill: color-mix(in srgb, var(--fg) 70%, transparent);
+  stroke: color-mix(in srgb, var(--fg) 70%, transparent);
+  stroke-width: 1.5;
+}
+/* The selected object itself takes the selection tint as its background, like a selected table
+   cell with a picture in it: it shows through transparent areas, so a cut-out photo reads as a card */
+[data-nvim-selected] {
+  --nvim-object-pad: 8px;
+  background-color: rgb(var(--glow-a) / 0.28);
+  /* the tint carries on past the object's edge up to the frame, as a margin around the selection */
+  box-shadow: 0 0 0 var(--nvim-object-pad) rgb(var(--glow-a) / 0.28);
+}
+/* ---------- the Vim easter egg's bottom bar (src/cursor/vim.ts) ----------
+   Neovim's status line and command line, in Neovim's own default colours for errors, the
+   "Press ENTER" prompt and search matches (NvimDarkRed/NvimLightRed and so on). */
+:root {
+  --nvim-error: #590008;
+  --nvim-more: #007373;
+  --nvim-search: #fce094;
+}
+.dark {
+  --nvim-error: #ffc0b9;
+  --nvim-more: #8cf8f7;
+  --nvim-search: #6b5300;
+}
+.nvim-vim body {
+  padding-bottom: 2.5rem;
+}
+.nvim-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 44;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre;
+}
+.nvim-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 1rem;
+  min-height: 20px;
   overflow: hidden;
-  /* room for descenders inside the clipping box */
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
 }
-.word-swap > span {
-  grid-area: 1 / 1;
-  transform: translateY(110%);
-  opacity: 0;
-  transition:
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.6s;
+.nvim-status {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
 }
-.word-swap > span[data-state='in'] {
-  transform: none;
-  opacity: 1;
+.nvim-ruler {
+  display: grid;
+  grid-template-columns: 15ch 4ch;
+  flex: none;
 }
-.word-swap > span[data-state='out'] {
-  transform: translateY(-110%);
-  opacity: 0;
+.nvim-cmdline .nvim-ruler {
+  grid-template-columns: 7ch 12ch;
 }
-
-.gradient-text {
-  background: linear-gradient(100deg, rgb(var(--glow-a)), rgb(var(--glow-b)) 60%, rgb(var(--glow-a)));
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shine 6s linear infinite;
+.nvim-error {
+  color: var(--nvim-error);
 }
-@keyframes shine {
-  to { background-position: 200% center; }
+.nvim-more {
+  color: var(--nvim-more);
 }
-
-/* Cursor-following glow on cards (vars set by useSpotlight) */
-.spotlight {
-  position: relative;
-  isolation: isolate;
+/* the :help window: a split over the top half of the screen, like Neovim's */
+.nvim-help {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 50vh;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre;
+  color: var(--fg);
 }
-.spotlight::before {
-  content: '';
+.nvim-help-text {
+  flex: 1;
+  overflow: hidden;
+  padding: 0 1rem;
+}
+.nvim-help-line {
+  min-height: 20px;
+}
+.nvim-help-caret {
+  display: inline-block;
+  min-width: 1ch;
+}
+.nvim-mode {
+  font-weight: 700;
+}
+.nvim-cmd-caret {
+  display: inline-block;
+  width: 1ch;
+}
+.nvim-match {
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--glow-a) / 0.7), rgb(var(--glow-b) / 0.35) 40%, transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.3s;
   pointer-events: none;
-  z-index: 1;
+  z-index: 43;
+  background: var(--nvim-search);
+  mix-blend-mode: multiply;
 }
-.spotlight::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--glow-a) / 0.08), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
+.dark .nvim-match {
+  mix-blend-mode: screen;
 }
-.spotlight:hover::before,
-.spotlight:hover::after,
-.spotlight:focus-within::before {
-  opacity: 1;
+/* Visual mode: a flat accent tint, clearly apart from the grey dot mesh of the word highlight */
+.nvim-live ::selection {
+  background: rgb(var(--glow-a) / 0.28);
+  color: inherit;
 }
-
-.grid-bg {
-  background-image:
-    linear-gradient(to right, var(--line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
-}
-
-.marquee-mask {
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+.ls-brand:hover .ls-cursor,
+.ls-brand:focus-visible .ls-cursor {
+  animation-play-state: paused;
 }
 
 /* Page transitions (React Router viewTransition) */
-::view-transition-old(root) {
-  animation: vt-out 0.2s ease both;
-}
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: vt-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-@keyframes vt-out {
-  to { opacity: 0; transform: translateY(-6px); }
-}
-@keyframes vt-in {
-  from { opacity: 0; transform: translateY(10px); }
+  animation-duration: 0.12s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -232,42 +387,295 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .reveal { opacity: 1; transform: none; filter: none; }
+  .ls-cursor { animation: none; }
+  .nvim-cursor-idle polygon { animation: none; }
 }
 
 /* ---------- utilities ---------- */
 @utility container-page {
-  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-8;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[2px] px-5 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-fg text-bg shadow-[0_8px_30px_-10px_rgb(var(--glow-a)/0.6)] hover:-translate-y-0.5 hover:shadow-[0_12px_40px_-8px_rgb(var(--glow-a)/0.8)];
+  @apply btn bg-accent-500 text-white hover:bg-accent-600 dark:bg-accent-400 dark:text-bg dark:hover:bg-accent-300;
 }
 @utility btn-ghost {
-  @apply btn border border-line bg-card/60 text-fg backdrop-blur hover:-translate-y-0.5 hover:border-accent-400/60;
+  @apply btn border border-fg/70 text-fg hover:bg-fg hover:text-bg;
 }
 @utility card {
-  @apply rounded-3xl border border-line bg-card;
+  @apply rounded-[2px] border border-line bg-card;
 }
 @utility eyebrow {
-  @apply inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-accent-500 uppercase dark:text-accent-400;
+  @apply inline-flex items-center gap-2 font-mono text-[13px] text-muted;
 }
 @utility input {
-  @apply w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg transition-colors placeholder:text-muted/70 focus:border-accent-400;
+  @apply w-full rounded-[2px] border border-fg/40 bg-transparent px-3.5 py-2.5 text-[15px] text-fg transition-colors placeholder:text-muted/70 focus:border-fg;
 }
 @utility label {
   @apply mb-1.5 block text-sm font-medium text-fg;
 }
 @utility chip {
-  @apply rounded-full border border-line bg-chip px-2.5 py-0.5 font-mono text-[11px] text-muted;
+  @apply rounded-[2px] border border-line px-2 py-0.5 font-mono text-[12px] text-fg/80;
+}
+@utility rule-list {
+  @apply border-t border-fg;
 }
 
 @layer components {
   .prose-lite p { @apply mb-4 leading-relaxed; }
-  .prose-lite ul { @apply mb-4 list-disc space-y-1.5 pl-5 marker:text-accent-400; }
+  .prose-lite ul { @apply mb-4 list-disc space-y-1.5 pl-5 marker:text-muted; }
   .prose-lite code { @apply rounded-md bg-chip px-1.5 py-0.5 font-mono text-[0.85em]; }
-  .prose-lite a { @apply text-accent-500 underline underline-offset-2; }
+  .prose-lite a { @apply underline underline-offset-2 hover:text-accent-600 dark:hover:text-accent-400; }
   .prose-lite strong { @apply font-semibold text-fg; }
 }
+
+/* the pretend edit in the read-only page (ghost.ts): Neovim's error undercurl (DiagnosticUnderlineError) */
+.nvim-ghost {
+  white-space: pre-wrap;
+  text-decoration: underline wavy var(--nvim-error);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.2em;
+}
+
+/* the :Claude easter egg (ClaudeEgg.tsx): a pretend chat in a terminal, then a 1997 web page */
+.claude-egg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.55);
+}
+.claude-term {
+  width: min(760px, 100%);
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #1a1a1a;
+  color: #e8e6e3;
+  font: 14px/1.5 ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  border: 1px solid #3a3a3a;
+}
+.claude-accent { color: #d97757; }
+.claude-dim { color: #8a8780; }
+.claude-welcome {
+  border: 1px solid #d97757;
+  padding: 10px 14px;
+}
+.claude-user { color: #b8b5ae; }
+.claude-dot { color: #e8e6e3; }
+.claude-input {
+  margin-top: auto;
+  border: 1px solid #555;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.claude-caret {
+  display: inline-block;
+  width: 0.6em;
+  background: #e8e6e3;
+  margin-right: 0.6em;
+  animation: claude-blink 1s steps(1) infinite;
+}
+@keyframes claude-blink { 50% { opacity: 0; } }
+.claude-hint { font-size: 12px; margin-top: -8px; min-height: 18px; }
+.claude-browser {
+  width: min(820px, 100%);
+  max-height: calc(100vh - 32px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #c0c0c0;
+  border: 2px outset #fff;
+}
+.claude-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: #dcdcdc;
+  border-bottom: 1px solid #888;
+  font: 13px/1 ui-monospace, Menlo, monospace;
+  color: #111;
+}
+.claude-browser-dots { display: flex; gap: 5px; }
+.claude-browser-dots i { width: 10px; height: 10px; border-radius: 50%; background: #999; }
+.claude-browser-url { flex: 1; background: #fff; border: 1px inset #999; padding: 4px 8px; }
+.claude-browser-close { font-size: 18px; line-height: 1; padding: 0 6px; color: #111; }
+.claude-site {
+  overflow: auto;
+  min-width: 0;
+  padding: 0 16px 28px;
+  background: #0000a8 radial-gradient(#ffffff55 1px, transparent 1.5px) 0 0 / 24px 24px;
+  color: #ffff00;
+  font-family: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.claude-marquee {
+  width: calc(100% + 32px);
+  max-width: calc(100% + 32px);
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  background: #ff00ff;
+  color: #00ff00;
+  font: bold 13px/1.8 'Courier New', monospace;
+}
+.claude-marquee span { display: inline-block; padding-left: 100%; animation: claude-marquee 14s linear infinite; }
+@keyframes claude-marquee { to { transform: translateX(-100%); } }
+.claude-site h1 {
+  font-family: inherit;
+  letter-spacing: 0;
+  font-size: 38px;
+  font-weight: bold;
+  color: #ff0;
+  text-shadow: 3px 3px 0 #f0f, -1px -1px 0 #0ff;
+  animation: claude-flash 1.6s steps(1) infinite;
+}
+@keyframes claude-flash { 75% { opacity: 0; } }
+.claude-site-sub { color: #0ff; font-size: 18px; }
+.claude-gif { width: min(480px, 100%); aspect-ratio: 16 / 9; height: auto; border: 4px ridge #c0c0c0; }
+.claude-site-foot { font: 12px/1.5 'Times New Roman', serif; color: #fff; }
+.claude-counter { background: #000; color: #f00; font-family: 'Courier New', monospace; padding: 0 4px; letter-spacing: 2px; }
+/* the RaDiO-MaTiC 2000 PRO: an original and deliberately bad early-2000s player skin */
+.radio {
+  width: min(380px, 100%);
+  border: 3px outset #9a9aa8;
+  background: linear-gradient(#5b5b6e, #2a2a35 60%, #4a3f5c);
+  box-shadow: 6px 6px 0 #000;
+  font-family: Tahoma, Verdana, sans-serif;
+  text-align: left;
+}
+.radio-title {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 4px;
+  background: linear-gradient(90deg, #ff8a00, #e52e71, #8a2be2);
+  color: #fff;
+  font: bold 10px/1.4 Verdana, sans-serif;
+  letter-spacing: 1px;
+}
+.radio-body { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.radio-lcd {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px 8px;
+  padding: 4px 6px;
+  background: #000;
+  border: 2px inset #777;
+  color: #00ff3c;
+  font: 11px/1.3 'Courier New', monospace;
+}
+.radio-time { font-size: 18px; font-weight: bold; grid-row: span 2; align-self: center; text-shadow: 0 0 4px #00ff3c; }
+.radio-scroll { overflow: hidden; white-space: nowrap; }
+.radio-scroll span { display: inline-block; padding-left: 100%; animation: claude-marquee 9s linear infinite; }
+.radio-bars { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
+.radio-bars i { flex: 1; height: 2px; background: linear-gradient(#f00, #ff0 40%, #0f0); }
+.radio-bars-on i { animation: radio-bar 0.45s ease-in-out infinite alternate; }
+@keyframes radio-bar { from { height: 2px; } to { height: 22px; } }
+.radio-buttons { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.radio-buttons button {
+  min-width: 30px;
+  padding: 1px 4px;
+  background: linear-gradient(#e0e0e0, #8d8d8d);
+  border: 2px outset #ddd;
+  color: #222;
+  font: bold 11px/1.4 Tahoma, sans-serif;
+}
+.radio-buttons button:active { border-style: inset; }
+.radio-vol { display: flex; align-items: center; gap: 3px; margin-left: auto; color: #ff0; font: bold 9px Verdana, sans-serif; }
+.radio-vol input { width: 70px; accent-color: #f0f; }
+/* the Tres Commas banner ad on the radio page: original copy and CSS, in the spirit of a 1999 banner */
+.tequila-ad {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 8px;
+  background: linear-gradient(135deg, #1a1200, #3d2c00 45%, #1a1200);
+  border: 4px ridge #d4af37;
+  color: #f5d76e;
+  font-family: Impact, 'Arial Black', sans-serif;
+  cursor: pointer;
+}
+.tequila-ad-tag { align-self: flex-start; font: 9px Verdana, sans-serif; color: #bbb; letter-spacing: 1px; }
+.tequila-ad-name { font-size: 26px; letter-spacing: 2px; text-shadow: 2px 2px 0 #000, 0 0 10px #d4af37; }
+.tequila-ad-commas { color: #fff; }
+.tequila-ad-copy { font: italic 14px 'Times New Roman', serif; color: #fff; }
+.tequila-ad-cta { font: bold 13px Verdana, sans-serif; color: #f00; background: #ff0; padding: 1px 6px; animation: claude-blink 0.8s steps(1) infinite; }
+.tequila-ad-legal { font: 9px Verdana, sans-serif; color: #999; }
+/* the ROI GIF coming down a dial-up line: a cover that falls away in jerky strips */
+.dialup { margin: 0; width: min(480px, 100%); display: flex; flex-direction: column; gap: 4px; }
+.dialup-frame { position: relative; line-height: 0; }
+.dialup-frame .claude-gif { width: 100%; }
+.dialup-cover {
+  position: absolute;
+  inset: auto 4px 4px 4px;
+  bottom: 4px;
+  background: #c0c0c0 repeating-linear-gradient(45deg, #c0c0c0 0 6px, #b0b0b0 6px 12px);
+}
+.dialup-status { font: 11px/1.3 'Courier New', monospace; color: #fff; text-align: left; min-height: 2.6em; }
+.tequila-ad-img {
+  width: 192px;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid #d4af37;
+  background: #fff;
+}
+/* the music credit CC BY 4.0 asks for, kept readable under the player */
+.radio-credit { padding: 3px 6px 5px; font: 9px/1.4 Verdana, sans-serif; color: #ddd; background: #1d1d26; }
+.radio-credit a { color: #0ff; text-decoration: underline; }
+
+/* The entrance on a full page load (BootIntro.tsx): a blank terminal where `whoami` is typed,
+   then the site prints below it, built down a line that runs down the window */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+}
+/* the command line the site is the output of: small, above the header, scrolls away with the page */
+.boot-cmd {
+  position: relative;
+  z-index: 81;
+  background: var(--bg);
+  padding: 0.5rem 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--fg);
+  white-space: pre;
+}
+.boot-dir {
+  margin-right: 0.25rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.boot-caret {
+  display: inline-block;
+  width: 1ch;
+  height: 1.3em;
+  vertical-align: text-bottom;
+  background: var(--fg);
+  animation: ls-blink 1.06s steps(1, end) infinite;
+}
+/* text the whoami intro has not typed yet: in place, just not painted */
+::highlight(boot-untyped) {
+  color: transparent;
+  text-shadow: none;
+}
+/* no scrolling while the whoami command types */
+html.boot-lock { overflow: hidden; }

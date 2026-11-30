@@ -1,18 +1,19 @@
 {
   "slug": "dla-piper",
   "kind": "work",
-  "title": "Senior Fullstack Developer & Frontend Lead",
+  "title": "Senior Full-Stack Developer and Frontend Lead",
   "org": "DLA Piper",
   "contract": true,
   "start": "2023-11",
   "end": "2024-05",
   "summary": "Led the frontend of an AI chat tool for lawyers: legal case documents were loaded into it, and lawyers could prompt and talk to them.",
+  "brief": "Led a frontend team of 4 on an LLM chat app for questioning legal case documents; built the streaming answer renderer.",
   "highlights": [
     "Led a frontend team of 4 and delivered the chat app in about 3 to 4 months with React, Context API and Styled Components.",
     "Reviewed every frontend PR, set the conventions for a component library built from scratch, and onboarded new developers.",
     "Built a streaming text renderer that shows the model's answer as it arrives, plus document upload, download and per-conversation file handling.",
     "Implemented Azure AD B2C sign-in and set up Azure storage and access permissions.",
-    "Fixed role-check decorators in the Flask backend in one afternoon, against a 3-day estimate, to keep frontend and backend in step.",
+    "Stepped into the Flask backend to write the role-check decorators the frontend depended on, in one afternoon against a 3-day estimate.",
     "Was the main contact for the backend lead and the UX and visual design team."
   ],
   "stack": [
@@ -27,9 +28,7 @@
     "Docker"
   ],
   "growth": "My first senior title and first lead role, and my first production product built on large language models.",
-  "relatedProjects": [
-    "ai-document-chat"
-  ],
+  "relatedProjects": [],
   "theme": {
     "preset": "legal",
     "primary": "#0073d0",

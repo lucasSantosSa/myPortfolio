@@ -1,17 +1,5 @@
-import { useRef, type PointerEvent, type ReactElement } from 'react'
-import { Link } from 'react-router'
-import { timelineBySlug } from '../content/load'
+import type { ReactElement } from 'react'
 import type { Sidequest } from '../content/schema'
-import { Reveal } from './motion'
-
-const rarity: Record<Sidequest['rarity'], { label: string; color: string }> = {
-  common: { label: 'Common', color: '#9aa1b2' },
-  rare: { label: 'Rare', color: '#38bdf8' },
-  epic: { label: 'Epic', color: '#a78bfa' },
-  legendary: { label: 'Legendary', color: '#fbbf24' },
-}
-
-const statusLabel: Record<Sidequest['status'], string> = { ongoing: 'Ongoing', 'in-progress': 'In progress', completed: 'Completed' }
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 
@@ -83,84 +71,18 @@ export const questIcons: Record<Sidequest['icon'], ReactElement> = {
   ),
 }
 
-function QuestCard({ quest, index }: { quest: Sidequest; index: number }) {
-  const ref = useRef<HTMLElement>(null)
-  const r = rarity[quest.rarity]
-  const chapter = quest.chapter ? timelineBySlug(quest.chapter) : undefined
-
-  // Subtle 3D tilt toward the cursor
-  const tilt = (e: PointerEvent<HTMLElement>) => {
-    const el = ref.current
-    if (!el || e.pointerType !== 'mouse') return
-    const b = el.getBoundingClientRect()
-    const x = (e.clientX - b.left) / b.width - 0.5
-    const y = (e.clientY - b.top) / b.height - 0.5
-    el.style.transform = `perspective(700px) rotateX(${-y * 6}deg) rotateY(${x * 8}deg) translateY(-4px)`
-  }
-
-  return (
-    <Reveal delay={(index % 4) * 80} className="h-full">
-      <article
-        ref={ref}
-        onPointerMove={tilt}
-        onPointerLeave={() => ref.current && (ref.current.style.transform = '')}
-        className="group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card p-5 transition-transform duration-200 ease-out"
-        style={{ borderColor: `${r.color}55`, boxShadow: `inset 0 1px 0 ${r.color}22` }}
-      >
-        <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-60" style={{ background: r.color }} aria-hidden />
-        <div className="relative flex items-start justify-between gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl border transition-transform duration-500 group-hover:rotate-[8deg] group-hover:scale-110" style={{ color: r.color, borderColor: `${r.color}66`, background: `${r.color}14` }}>
-            <span className="h-7 w-7">{questIcons[quest.icon]}</span>
-          </span>
-          <span className="text-right font-mono text-[10px] leading-tight tracking-widest uppercase">
-            <span className="block" style={{ color: r.color }}>
-              {r.label}
-            </span>
-            <span className="block text-muted">{statusLabel[quest.status]}</span>
-          </span>
-        </div>
-        <p className="relative mt-4 font-mono text-[10px] tracking-[0.25em] text-muted uppercase">Side quest</p>
-        <h3 className="relative mt-1 text-lg font-semibold tracking-tight">{quest.title}</h3>
-        <p className="relative mt-2 text-sm leading-relaxed text-muted">{quest.blurb}</p>
-        <div className="relative mt-auto pt-4">
-          <ul className="flex flex-wrap gap-1.5" aria-label="Skills">
-            {quest.tags.map((t) => (
-              <li key={t} className="chip">
-                +{t}
-              </li>
-            ))}
-          </ul>
-          {chapter && (
-            <Link to={`/experience#${chapter.slug}`} viewTransition className="mt-3 inline-block font-mono text-[11px] text-muted underline-offset-4 hover:text-fg hover:underline">
-              Unlocked in: {chapter.dateLabel ?? chapter.start?.slice(0, 4)} · {chapter.title} →
-            </Link>
-          )}
-        </div>
-      </article>
-    </Reveal>
-  )
-}
-
-export function QuestLog({ quests }: { quests: Sidequest[] }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {quests.map((q, i) => (
-        <QuestCard key={q.slug} quest={q} index={i} />
-      ))}
-    </div>
-  )
-}
-
 /** Compact badges for the quests tied to one timeline chapter. */
 export function ChapterQuests({ quests }: { quests: Sidequest[] }) {
   if (!quests.length) return null
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[10px] tracking-widest text-muted uppercase">Side quest unlocked</span>
+      <span className="font-mono text-[12px] text-muted">side quests:</span>
       {quests.map((q) => (
-        <span key={q.slug} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-soft px-2.5 py-1 text-xs" style={{ color: rarity[q.rarity].color }}>
-          <span className="h-3.5 w-3.5">{questIcons[q.icon]}</span>
-          <span className="text-fg">{q.title}</span>
+        <span key={q.slug} className="chip inline-flex items-center gap-1.5" title={q.blurb}>
+          <span className="h-3.5 w-3.5" aria-hidden>
+            {questIcons[q.icon]}
+          </span>
+          {q.title}
         </span>
       ))}
     </div>

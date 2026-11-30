@@ -1,12 +1,13 @@
 {
   "slug": "hensall",
   "kind": "work",
-  "title": "Senior Full Stack Engineer",
+  "title": "Senior Full-Stack Engineer",
   "org": "Hensall Co-op",
   "contract": true,
   "start": "2024-05",
   "end": "2025-10",
-  "summary": "Brought onto BairesDev's delivery team as a senior engineer to speed up the ERP build for a large agricultural cooperative, covering agronomy, grain contracts and settlements, feed, energy and food.",
+  "summary": "Brought onto BairesDev's delivery team as a senior engineer to speed up the build of the internal ERP of a Canadian agri-food cooperative, working mainly on agronomy, plus feed and grain.",
+  "brief": "ERP for an agri-food cooperative, mainly the agronomy module plus feed and grain, including multi-currency and settlement logic.",
   "highlights": [
     "Focused on the agronomy module, the largest and most critical one: material sourcing, nutrient mixing and payments.",
     "Built multi-currency conversion (CAD, USD, GBP) and profit-margin controls, and wrote the money-critical logic: settlements, deferred settlement reversals and month-end prices.",
@@ -30,10 +31,8 @@
     "Docker",
     "AWS"
   ],
-  "growth": "Joined to speed up the build as a senior engineer, and ended up owning the financial calculations the business runs on.",
-  "relatedProjects": [
-    "business-crm"
-  ],
+  "growth": "Joined to speed up the build as a senior engineer, and ended up writing much of the financial logic the business runs on.",
+  "relatedProjects": [],
   "theme": {
     "preset": "harvest",
     "primary": "#db2532",

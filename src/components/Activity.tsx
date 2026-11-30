@@ -23,7 +23,7 @@ function level(count: number, max: number): number {
   return Math.min(4, Math.ceil((count / max) * 4))
 }
 
-const levelColor = (l: number) => (l === 0 ? 'var(--chip)' : `rgb(var(--glow-a) / ${[0, 0.35, 0.55, 0.78, 1][l]})`)
+const levelColor = (l: number) => `var(--heat-${l})`
 // SVG cells use fill, HTML swatches use background
 const levelStyle = (l: number) => ({ background: levelColor(l), fill: levelColor(l) })
 
@@ -65,7 +65,7 @@ export function ActivityGrid({ days, from, to, cell = 11, label }: { days: Recor
                 y={16 + di * (cell + gap)}
                 width={cell}
                 height={cell}
-                rx={2.5}
+                rx={1}
                 style={{
                   ...levelStyle(level(count, max)),
                   opacity: inView ? 1 : 0,
@@ -87,7 +87,7 @@ export function Legend() {
     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-muted" aria-hidden>
       Less
       {[0, 1, 2, 3, 4].map((l) => (
-        <span key={l} className="h-2.5 w-2.5 rounded-[3px]" style={levelStyle(l)} />
+        <span key={l} className="h-2.5 w-2.5 rounded-[1px]" style={levelStyle(l)} />
       ))}
       More
     </span>
@@ -113,7 +113,7 @@ export function ActivityStrip({ activity }: { activity: ProjectActivity }) {
       {cells.map((l, i) => (
         <span
           key={i}
-          className="h-2.5 w-2.5 rounded-[3px]"
+          className="h-2.5 w-2.5 rounded-[1px]"
           style={{ ...levelStyle(Math.max(1, l)), opacity: inView ? 1 : 0, transform: inView ? 'none' : 'scale(0.4)', transition: `all 0.35s ease ${i * 35}ms` }}
         />
       ))}
@@ -133,7 +133,7 @@ export function CommitBlock({ activity, cell = 12 }: { activity: ProjectActivity
         {cells.map((l, i) => (
           <span
             key={i}
-            className="rounded-[3px]"
+            className="rounded-[1px]"
             style={{ width: cell, height: cell, ...levelStyle(Math.max(1, l)), opacity: inView ? 1 : 0, transform: inView ? 'none' : 'scale(0.3)', transition: `all 0.4s ease ${Math.min(i * 18, 1400)}ms` }}
           />
         ))}
@@ -149,7 +149,7 @@ export function CompletenessMeter({ project, size = 44 }: { project: Project; si
   const pct = projectProgress(project)
   if (project.status === 'archived') {
     return (
-      <span className="inline-flex -rotate-6 items-center rounded-md border-2 border-current px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.2em] text-muted uppercase opacity-80">
+      <span className="inline-flex items-center rounded-[2px] border border-current px-2 py-0.5 font-mono text-[11px] text-muted">
         Archived
       </span>
     )
@@ -167,7 +167,7 @@ export function CompletenessMeter({ project, size = 44 }: { project: Project; si
           fill="none"
           stroke="rgb(var(--glow-a))"
           strokeWidth="4"
-          strokeLinecap="round"
+          strokeLinecap="butt"
           strokeDasharray={c}
           strokeDashoffset={inView ? c * (1 - pct / 100) : c}
           style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(0.2,0.7,0.2,1)' }}
@@ -178,49 +178,46 @@ export function CompletenessMeter({ project, size = 44 }: { project: Project; si
   )
 }
 
-/** The last year of GitHub contributions, public and private. */
+const WEEKS_SHOWN = 26
+
+/**
+ * The grid only earns its place when it shows steady work. It is shown when
+ * at least 9 of the last 12 weeks have commits and the data was synced in the
+ * last 30 days; otherwise it hides itself until `npm run sync:activity` runs again.
+ */
+export function activityIsConsistent(calendar: GithubCalendar, now = new Date()): boolean {
+  if (!calendar.days.length) return false
+  const synced = new Date(`${calendar.syncedAt.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(synced.getTime()) || now.getTime() - synced.getTime() > 30 * DAY) return false
+  const last = new Date(`${calendar.days.at(-1)!.date}T00:00:00Z`)
+  const counts = Object.fromEntries(calendar.days.map((d) => [d.date, d.count]))
+  let active = 0
+  for (let w = 0; w < 12; w++) {
+    const weekEnd = last.getTime() - w * 7 * DAY
+    for (let d = 0; d < 7; d++) {
+      if (counts[iso(new Date(weekEnd - d * DAY))]) {
+        active++
+        break
+      }
+    }
+  }
+  return active >= 9
+}
+
+/** The last six months of commits, public and private. Never shows totals. */
 export function ContributionCalendar({ calendar }: { calendar: GithubCalendar }) {
   const days = useMemo(() => Object.fromEntries(calendar.days.map((d) => [d.date, d.count])), [calendar])
   const to = new Date(`${calendar.days.at(-1)!.date}T00:00:00Z`)
-  const from = new Date(`${calendar.days[0].date}T00:00:00Z`)
-  const streak = useMemo(() => {
-    let best = 0
-    let cur = 0
-    for (const d of calendar.days) {
-      cur = d.count ? cur + 1 : 0
-      best = Math.max(best, cur)
-    }
-    return best
-  }, [calendar])
-  const weeklyActive = useMemo(() => {
-    const weeks = weeksBetween(from, to)
-    return Math.round((weeks.filter((w) => w.some((d) => days[iso(d)])).length / weeks.length) * 100)
-  }, [days, from, to])
-
+  const from = new Date(to.getTime() - (WEEKS_SHOWN * 7 - 1) * DAY)
   return (
-    <div className="card p-6 sm:p-8">
-      <dl className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          { v: calendar.total.toLocaleString('en'), l: 'contributions in the last year' },
-          { v: String(calendar.activeDays), l: 'days with commits' },
-          { v: `${weeklyActive}%`, l: 'of weeks active' },
-          { v: `${streak} days`, l: 'longest streak' },
-        ].map((s) => (
-          <div key={s.l}>
-            <dt className="sr-only">{s.l}</dt>
-            <dd className="font-display text-3xl font-semibold tracking-tight">{s.v}</dd>
-            <dd className="text-sm text-muted">{s.l}</dd>
-          </div>
-        ))}
-      </dl>
-      <ActivityGrid days={days} from={from} to={to} label={`${calendar.total} GitHub contributions in the last year`} />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+    <div>
+      <ActivityGrid days={days} from={from} to={to} label="Commit activity over the last 26 weeks" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-muted">
         <span>
-          From{' '}
+          Last 26 weeks across work and personal repos, from{' '}
           <a href={`https://github.com/${calendar.user}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
             github.com/{calendar.user}
           </a>
-          , including private client work · updated {calendar.syncedAt}
         </span>
         <Legend />
       </div>

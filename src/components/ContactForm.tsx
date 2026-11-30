@@ -36,9 +36,9 @@ export function ContactForm() {
 
   if (state.kind === 'sent') {
     return (
-      <div role="status" className="card p-8 text-center">
-        <div className="mx-auto mb-4 grid h-14 w-14 animate-[float_3s_ease-in-out_infinite] place-items-center rounded-full bg-gradient-to-br from-accent-400 to-violet-500 text-2xl text-white">✓</div>
-        <p className="text-lg font-semibold text-fg">Thanks, your message is on its way.</p>
+      <div role="status" className="card p-6 sm:p-8">
+                <p className="font-mono text-[13px] text-accent-500 dark:text-accent-400">sent</p>
+        <p className="mt-1 text-lg font-semibold text-fg">Thanks, your message is on its way.</p>
         <p className="mt-2 text-muted">
           It reached me by {state.channels.join(' and ')}. I usually reply within a day.
         </p>
@@ -52,32 +52,33 @@ export function ContactForm() {
   const fallbackText = state.kind === 'error' ? `Hi Lucas, I'm ${state.fallback.name}. ${state.fallback.message}` : ''
 
   return (
-    <form onSubmit={onSubmit} className="card space-y-5 p-6 sm:p-8" noValidate={false}>
+    // data-nvim-insert: the site's Vim easter egg can enter Insert mode here, the page's only writable part
+    <form onSubmit={onSubmit} className="card space-y-5 !rounded-none p-6 sm:p-8" noValidate={false} data-nvim-insert>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="c-name" className="label">
             Name
           </label>
-          <input id="c-name" name="name" required maxLength={100} autoComplete="name" className="input" />
+          <input id="c-name" name="name" required maxLength={100} autoComplete="name" className="input !rounded-none" />
         </div>
         <div>
           <label htmlFor="c-email" className="label">
             Email
           </label>
-          <input id="c-email" name="email" type="email" required maxLength={200} autoComplete="email" className="input" />
+          <input id="c-email" name="email" type="email" required maxLength={200} autoComplete="email" className="input !rounded-none" />
         </div>
       </div>
       <div>
         <label htmlFor="c-phone" className="label">
           Phone or WhatsApp <span className="font-normal text-muted">(optional)</span>
         </label>
-        <input id="c-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" className="input" />
+        <input id="c-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" className="input !rounded-none" />
       </div>
       <div>
         <label htmlFor="c-message" className="label">
           Message
         </label>
-        <textarea id="c-message" name="message" required minLength={10} maxLength={4000} rows={6} className="input" />
+        <textarea id="c-message" name="message" required minLength={10} maxLength={4000} rows={6} className="input !rounded-none" />
       </div>
       {/* Honeypot: hidden from people, filled in by bots */}
       <div className="hidden" aria-hidden>
@@ -86,7 +87,7 @@ export function ContactForm() {
       </div>
 
       {state.kind === 'error' && (
-        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+        <div role="alert" className="rounded-[2px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
           <p className="font-medium">{state.message}</p>
           <p className="mt-1">You can still reach me directly, and your message is already filled in:</p>
           <div className="mt-3 flex flex-wrap gap-2">

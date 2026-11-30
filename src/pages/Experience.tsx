@@ -9,9 +9,8 @@ export function Experience() {
   const { hash } = useLocation()
   return (
     <>
-      <PageHeader eyebrow="Experience" title={<>Career <span className="gradient-text">timeline</span></>}>
-        From my first lines of code at 10 to senior engineer. Client code is confidential, so each chapter describes what I built and how I grew, and links to
-        an original project with the same kind of architecture where there is one.
+      <PageHeader title="Experience">
+        {timeline.length} chapters, from my first HTML at 10 to senior full-stack work. Pick one and the page takes on that chapter's colours and type.
       </PageHeader>
       <div className="container-page pb-24">
         <ExperienceExplorer entries={timeline} initial={hash ? decodeURIComponent(hash.slice(1)) : undefined} />
