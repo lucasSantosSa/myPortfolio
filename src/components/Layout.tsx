@@ -4,6 +4,7 @@ import { site } from '../content/load'
 import { whatsappLink } from '../lib/format'
 import { NvimCursor } from '../cursor/NvimCursor'
 import { cursorStore } from '../cursor/state'
+import { BootIntro } from './BootIntro'
 import { ClaudeEgg } from './ClaudeEgg'
 import { SpiderSense } from './SpiderSense'
 
@@ -115,6 +116,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <BootIntro />
       <SpiderSense />
       <ClaudeEgg />
       <NvimCursor />
