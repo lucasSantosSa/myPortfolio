@@ -78,7 +78,7 @@ User commands start with a capital letter, as Vim requires.
   :BlackHole   past the event horizon
   :Konami      the next one in line, like the Konami code
                (Up Up Down Down Left Right Left Right B A) does anywhere
-  :Claude      ask an AI for a billion dollar idea (<Esc> leaves)
+  :Claude      open a Claude session (<Esc> leaves)
 
 ==============================================================================
 6. About                                                      *portfolio-about*
