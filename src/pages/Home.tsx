@@ -20,20 +20,11 @@ function SectionHead({ id, title, children }: { id: string; title: string; child
   )
 }
 
-const proofPoints = [
-  {
-    label: 'money logic',
-    text: "Multi-currency (CAD, USD, GBP) pricing and grain settlements in a cooperative's ERP, moved into NestJS so the backend owns every money value.",
-  },
-  {
-    label: 'checkout',
-    text: 'Owned the cart and checkout on the travel loyalty platform behind American Express and IHG, keeping totals right when offers change.',
-  },
-  {
-    label: 'LLM products',
-    text: 'Led the frontend of an LLM document-chat app at DLA Piper, and was the frontend engineer on an AI-first pilot whose developer-owned mode delivered 25 to 50% more per sprint.',
-  },
-]
+/** The jobs the hero leads with, most responsibility first; any other job given a hero line follows */
+const HERO_ORDER = ['dla-piper', 'hensall', 'iseatz']
+const heroJobs = timeline
+  .filter((t) => t.heroLine)
+  .sort((a, b) => (HERO_ORDER.indexOf(a.slug) + 1 || 99) - (HERO_ORDER.indexOf(b.slug) + 1 || 99))
 
 const titleBlock = [
   { k: 'role', v: site.role },
@@ -58,12 +49,24 @@ function Hero() {
         <p className="mt-7 max-w-xl text-xl leading-snug">{site.tagline}</p>
 
         <dl className="rule-list mt-9 max-w-2xl">
-          {proofPoints.map((p) => (
-            <div key={p.label} className="grid gap-1 py-3.5 sm:grid-cols-[9rem_1fr] sm:gap-6">
-              <dt className="font-mono text-[13px] text-accent-500 dark:text-accent-400">{p.label}</dt>
-              <dd className="leading-relaxed text-muted">{p.text}</dd>
+          {heroJobs.map((t) => (
+            <div key={t.slug} className="grid gap-1 py-3.5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+              <dt className="font-mono text-[13px]">
+                <Link to={`/experience#${t.slug}`} viewTransition className="text-accent-500 hover:underline dark:text-accent-400">
+                  {t.org}
+                </Link>
+              </dt>
+              <dd className="leading-relaxed text-muted">{t.heroLine}</dd>
             </div>
           ))}
+          <div className="grid gap-1 py-3.5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+            <dt className="font-mono text-[13px]">
+              <Link to="/#work" className="text-accent-500 hover:underline dark:text-accent-400">
+                2020 to 2023
+              </Link>
+            </dt>
+            <dd className="leading-relaxed text-muted">Developer at Red Ventures, Fresh Tracks Canada, Olhar 180 and MAXIMA.</dd>
+          </div>
         </dl>
 
         <div className="mt-9 flex flex-wrap items-center gap-3">

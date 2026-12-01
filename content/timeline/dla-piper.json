@@ -8,6 +8,7 @@
   "end": "2024-05",
   "summary": "Led the frontend of an AI chat tool for lawyers: legal case documents were loaded into it, and lawyers could prompt and talk to them.",
   "brief": "Led a frontend team of 4 on an LLM chat app for questioning legal case documents; built the streaming answer renderer.",
+  "heroLine": "Led 4 engineers to ship an LLM chat app for legal documents in 3 to 4 months. Set the conventions and reviewed every PR.",
   "highlights": [
     "Led a frontend team of 4 and delivered the chat app in about 3 to 4 months with React, Context API and Styled Components.",
     "Reviewed every frontend PR, set the conventions for a component library built from scratch, and onboarded new developers.",
