@@ -94,6 +94,8 @@ export const timelineSchema = z.object({
   /** One-line description used in the home page work list */
   brief: z.string().optional(),
   highlights: z.array(z.string()).default([]),
+  /** One short line on what you owned here, shown in the home page hero (keep it skimmable) */
+  heroLine: z.string().optional(),
   stack: z.array(z.string()).default([]),
   growth: z.string().optional(),
   relatedProjects: z.array(slug).default([]),

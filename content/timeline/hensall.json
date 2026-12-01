@@ -8,6 +8,7 @@
   "end": "2025-10",
   "summary": "Brought onto BairesDev's delivery team as a senior engineer to speed up the build of the internal ERP of a Canadian agri-food cooperative, working mainly on agronomy, plus feed and grain.",
   "brief": "ERP for an agri-food cooperative, mainly the agronomy module plus feed and grain, including multi-currency and settlement logic.",
+  "heroLine": "Owned the money logic of the largest ERP module, from multi-currency pricing to settlements, and moved it into NestJS.",
   "highlights": [
     "Focused on the agronomy module, the largest and most critical one: material sourcing, nutrient mixing and payments.",
     "Built multi-currency conversion (CAD, USD, GBP) and profit-margin controls, and wrote the money-critical logic: settlements, deferred settlement reversals and month-end prices.",

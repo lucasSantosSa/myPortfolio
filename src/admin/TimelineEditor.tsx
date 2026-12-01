@@ -106,6 +106,11 @@ export function TimelineEditor({
           </Field>
         </div>
         <div className="sm:col-span-2">
+          <Field id="t-hero" label="Home hero line (optional)" hint="One short line on what you owned here. Jobs with one are listed in the home page hero.">
+            <TextInput id="t-hero" value={t.heroLine} onChange={(v) => set('heroLine', v || undefined)} maxLength={140} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
           <Field id="t-highlights" label="Highlights" hint="One per line.">
             <TextArea
               id="t-highlights"
